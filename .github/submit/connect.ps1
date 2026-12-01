@@ -45,3 +45,32 @@ $workspaceSpnToken = az keyvault secret show `
 $env:DATABRICKS_HOST = $workspaceUrl
 $env:DATABRICKS_CLIENT_ID = $workspaceSpnId
 $env:DATABRICKS_CLIENT_SECRET = $workspaceSpnToken
+
+###############################################################################################
+# Wait for OAuth login to work
+###############################################################################################
+# A new workspace can reject OAuth logins with "Workspace ... is inaccessible"
+# for a few minutes after Azure reports it as ready.
+Write-Host "Wait for the workspace to accept OAuth logins" -ForegroundColor Green
+$basicAuth = [Convert]::ToBase64String(
+    [Text.Encoding]::UTF8.GetBytes("${workspaceSpnId}:${workspaceSpnToken}")
+)
+$deadline = (Get-Date).AddMinutes(10)
+while ($true) {
+    try {
+        Invoke-RestMethod `
+            -Method Post `
+            -Uri "$workspaceUrl/oidc/v1/token" `
+            -Headers @{ Authorization = "Basic $basicAuth" } `
+            -Body @{ grant_type = "client_credentials"; scope = "all-apis" } | Out-Null
+        Write-Host "OAuth login works"
+        break
+    }
+    catch {
+        if ((Get-Date) -gt $deadline) {
+            throw "The workspace did not accept OAuth logins within 10 minutes: $($_.Exception.Message)"
+        }
+        Write-Host "OAuth login not ready yet: $($_.Exception.Message)"
+        Start-Sleep -Seconds 20
+    }
+}

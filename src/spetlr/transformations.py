@@ -259,7 +259,7 @@ def merge_df_into_target(
     target_table_name = str(database_name + "." + table_name)
 
     # Check if table exists
-    if not Spark.get()._jsparkSession.catalog().tableExists(target_table_name):
+    if not Spark.get().catalog.tableExists(target_table_name):
         raise NoTableException(f"The table {target_table_name} not found.")
 
     # check null keys in our dataframe.

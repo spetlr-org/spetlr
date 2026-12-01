@@ -39,10 +39,8 @@ The following is an example of a configuration file
 ```yaml
 MyFirst:
   name: first{ID}
-  path: /{MNT}/my/first{ID}
-# MNT and ID are default replacements
-# using .set_prod(), MNT becomes 'mnt', while in debug it becomes tmp
-# is helps when using mount point locations for tables.
+  path: /Volumes/my_catalog/my_schema/my_volume/first{ID}
+# ID is a default replacement, see below
 
 MyAlias:
   alias: MyFirst
@@ -58,7 +56,7 @@ MyForked:
 
 MyRecursing:
   name: recursing{ID}
-  path: /{MNT}/tables/{MyRecursing_name}
+  path: /Volumes/my_catalog/my_schema/my_volume/{MyRecursing_name}
 # using the notation '_name' refers back to the 'name' property of that dictionary.
 # alias and release/debug will be resolved before the property is accessed
 ```
@@ -259,8 +257,7 @@ example:
 ```sparksql
 -- spetlr.Configurator key: MySparkDb
 CREATE DATABASE IF NOT EXISTS `my_db1{ID}`
-COMMENT "Dummy Database 1"
-LOCATION "/tmp/foo/bar/my_db1/";
+COMMENT "Dummy Database 1";
 
 -- spetlr.Configurator key: MyDetailsTable
 CREATE TABLE IF NOT EXISTS `my_db1{ID}.details`
@@ -270,8 +267,7 @@ CREATE TABLE IF NOT EXISTS `my_db1{ID}.details`
   -- comment with ;
 )
 USING DELTA
-COMMENT "Dummy Database 1 details"
-LOCATION "/{MNT}/foo/bar/my_db1/details/";
+COMMENT "Dummy Database 1 details";
 
 -- pure configurator magic in this statement
 -- spetlr.Configurator key: MyAlias
@@ -289,8 +285,7 @@ CREATE TABLE IF NOT EXISTS `{MySparkDb}.tbl1`
   d timestamp
 )
 USING DELTA
-COMMENT "Dummy Database 1 table 1"
-LOCATION "/{MNT}/foo/bar/my_db1/tbl1/";
+COMMENT "Dummy Database 1 table 1";
 ```
 
 The example is quite complex and demonstrates a number of features:
@@ -333,7 +328,11 @@ f"MERGE INTO {Configurator().table_name('MyTbl')} AS target ..."
 ## Further Features
 
 ### MNT key
-'MNT' is another special replacement, similar to "ID". In production, it
+'MNT' is another special replacement, similar to "ID". It is meant for
+DBFS mount points, which Unity Catalog does not support. With Unity Catalog,
+use managed tables without a path, and volumes for files and checkpoints.
+
+In production, it
 is replaced with the string 'mnt' while in debug it is replaced with 'tmp'.
 The intended usage is in paths where production tables are mounted on
 external storage, typically mounted under "/mnt" whereas test tables 

@@ -36,8 +36,8 @@ def init_dbutils():
 @deprecated(reason="Use DeltaHandle.drop_and_delete")
 def drop_table_cascade(DBDotTableName: str) -> None:
     """
-    drop_table_cascade drops a databricks database table
-    and remove the files permanently
+    drop_table_cascade drops a databricks database table.
+    For managed tables, Unity Catalog removes the files.
 
     :param DBDotTableName: db.tablename
 
@@ -46,23 +46,11 @@ def drop_table_cascade(DBDotTableName: str) -> None:
     """
 
     # Check if table exists
-    if not Spark.get()._jsparkSession.catalog().tableExists(DBDotTableName):
+    if not Spark.get().catalog.tableExists(DBDotTableName):
         raise NoTableException(
             f"The table {DBDotTableName} not found. Remember syntax db.tablename."
         )
 
-    # Get table path
-    table_path = str(
-        Spark.get().sql(f"DESCRIBE DETAIL {DBDotTableName}").collect()[0]["location"]
-    )
-
-    if table_path is None:
-        raise NoTableException("Table path is NONE.")
-
-    # Remove files associated with table
-    init_dbutils().fs.rm(table_path, recurse=True)
-
-    # Remove table
     Spark.get().sql(f"DROP TABLE IF EXISTS {DBDotTableName}")
 
 

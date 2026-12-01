@@ -90,7 +90,9 @@ class ValidFromToUpsertLoader(Loader):
         # Save the data as a view such that the merge statement
         # can pick it up
         temp_view_name = get_unique_tempview_name()
-        df.createOrReplaceGlobalTempView(temp_view_name)  # The correct solution
+        # In foreachBatch, the data frame belongs to its own spark session,
+        # so the view and the merge must use that session.
+        df.createOrReplaceTempView(temp_view_name)
 
         # Create the upsert (merge) statement
         _sink_table_name = self.sink_handle.get_tablename()
@@ -99,13 +101,13 @@ class ValidFromToUpsertLoader(Loader):
         _merge_statement = GetMergeStatement(
             merge_statement_type="delta",
             target_table_name=_sink_table_name,
-            source_table_name="global_temp." + temp_view_name,
+            source_table_name=temp_view_name,
             insert_cols=_sink_cols,
             join_cols=[self.hash_value_col],
             update_cols=_sink_cols,
         )
 
-        df._jdf.sparkSession().sql(_merge_statement)
+        df.sparkSession.sql(_merge_statement)
 
 
 SCD2UpsertLoader = ValidFromToUpsertLoader

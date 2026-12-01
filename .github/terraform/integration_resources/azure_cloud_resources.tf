@@ -146,6 +146,18 @@ resource "azurerm_databricks_workspace" "db_workspace" {
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
   sku                 = "premium"
+
+  # New workspaces can no longer run classic clusters
+  # on a Databricks-managed VNet, so inject the workspace into our own VNet.
+  custom_parameters {
+    no_public_ip                                         = true
+    virtual_network_id                                   = azurerm_virtual_network.databricks.id
+    public_subnet_name                                   = azurerm_subnet.databricks_public.name
+    private_subnet_name                                  = azurerm_subnet.databricks_private.name
+    public_subnet_network_security_group_association_id  = azurerm_subnet_network_security_group_association.databricks_public.id
+    private_subnet_network_security_group_association_id = azurerm_subnet_network_security_group_association.databricks_private.id
+  }
+
   tags = {
     creator       = module.config.tags.creator
     system        = module.config.tags.system

@@ -17,7 +17,9 @@ from spetlr.spark import Spark
 
 
 @deprecated(
-    reason="Use EventHubCaptureExtractor instead.",
+    reason="Use EventHubCaptureExtractor instead. "
+    "EventHubCapture uses Hive tables and DBFS paths, "
+    "which Unity Catalog does not support.",
 )
 class EventHubCapture:
     """Class to access eventhub capture files as table.

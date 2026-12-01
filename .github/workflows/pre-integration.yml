@@ -128,8 +128,19 @@ jobs:
                   --pytest-args="-vv" `
                   --task tests/cluster `
                   --upload-to workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          spetlr-test-job fetch --runid-json test.json
+          # A new workspace sometimes still rejects OAuth logins
+          # after the first successful one, so retry on that error.
+          for ($attempt = 1; $attempt -le 10; $attempt++) {
+            spetlr-test-job fetch --runid-json test.json 2>&1 | Tee-Object -Variable fetchOutput
+            $fetchExitCode = $LASTEXITCODE
+            if ($fetchExitCode -eq 0) { exit 0 }
+            if (-not ($fetchOutput -match "is inaccessible")) { exit $fetchExitCode }
+            Write-Host "The workspace rejected the login, retrying in 30 seconds"
+            Start-Sleep -Seconds 30
+          }
+          exit $fetchExitCode
 
       - name: Destroy Azure resources
         if: always()

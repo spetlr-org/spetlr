@@ -5,6 +5,7 @@ from spetlr.configurator.sql.exceptions import _UnpackAttemptFailed
 from spetlr.configurator.sql.StatementBlocks import StatementBlocks
 from spetlr.configurator.sql.substructures import _unpack_options
 from spetlr.configurator.sql.types import _PeekableTokenList
+from spetlr.configurator.sql.utils import _unquote_name
 from spetlr.exceptions.configurator_exceptions import (
     SpetlrConfiguratorInvalidSqlException,
 )
@@ -20,7 +21,7 @@ def _walk_db_statement(statement: _PeekableTokenList) -> Dict:
         # This allows unpacking names like CREATE SCHEMA {baseName}mydb{ID}
         # which will return lots of parsing errors otherwise.
 
-        name_parts.append(next(statement).value.strip("`"))
+        name_parts.append(next(statement).value)
 
         try:
             blocks = _extract_db_blocks(statement)
@@ -34,7 +35,7 @@ def _walk_db_statement(statement: _PeekableTokenList) -> Dict:
     # construct the configurator object
 
     object_details = blocks.get_simple_structure()
-    object_details["name"] = "".join(name_parts)
+    object_details["name"] = _unquote_name("".join(name_parts))
 
     return object_details
 

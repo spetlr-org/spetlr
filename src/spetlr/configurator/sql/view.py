@@ -1,6 +1,7 @@
 from typing import Dict
 
 from spetlr.configurator.sql.types import _PeekableTokenList
+from spetlr.configurator.sql.utils import _unquote_name
 
 
 def _walk_view_statement(statement: _PeekableTokenList) -> Dict:
@@ -12,7 +13,7 @@ def _walk_view_statement(statement: _PeekableTokenList) -> Dict:
         # This allows unpacking names like CREATE VIEW {MYDB}.tbl{ID}
         # which will return lots of parsing errors otherwise.
 
-        name_parts.append(next(statement).value.strip("`"))
+        name_parts.append(next(statement).value)
 
         peeked = str(statement.peek()).strip().upper()
         if peeked.startswith(("AS", "(", "COMMENT", "TBLPROPERTIES")):
@@ -20,6 +21,6 @@ def _walk_view_statement(statement: _PeekableTokenList) -> Dict:
         else:
             continue
 
-    object_details = {"name": "".join(name_parts), "_is_view": True}
+    object_details = {"name": _unquote_name("".join(name_parts)), "_is_view": True}
 
     return object_details

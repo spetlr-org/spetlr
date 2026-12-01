@@ -43,3 +43,22 @@ COMMENT "Dummy Database 1 table 1"
 LOCATION "/{MNT}/foo/bar/my_db1/tbl1/"
 TBLPROPERTIES ( key1='val1', key2='val2', my.key.3=true )
 ;
+
+
+-- SPETLR.CONFIGURATOR key: MyVolume
+-- This path property should not be necessary, since it follows from the SQL.
+-- SPETLR.CONFIGURATOR path: /Volumes/{CATALOG}/{MySparkDb}/my_volume
+CREATE VOLUME IF NOT EXISTS {MySparkDb}.my_volume
+COMMENT "Dummy Database 1 volume";
+
+
+-- SPETLR.CONFIGURATOR key: MyVolumeTable
+-- spetlr.Configurator delete_on_delta_schema_mismatch: true
+CREATE TABLE IF NOT EXISTS delta.`{MyVolume_path}/tbl1`
+(
+  a int,
+  b int,
+  c string,
+  d timestamp
+)
+;

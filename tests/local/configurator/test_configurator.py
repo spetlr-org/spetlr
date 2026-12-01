@@ -158,9 +158,29 @@ class TestConfigurator(unittest.TestCase):
             """a int, b int, c string, d timestamp, another int""",
         )
 
+        # path based table names, like delta.`/some/path`, keep their backticks
+        c.register("CATALOG", "my_catalog")
         c.set_prod()
+        self.assertEqual(
+            c.get("MyVolume", "path"), "/Volumes/my_catalog/my_db1/my_volume"
+        )
+        self.assertEqual(
+            c.get("MyVolumeTable", "name"),
+            "delta.`/Volumes/my_catalog/my_db1/my_volume/tbl1`",
+        )
+        self.assertIs(c.get("MyVolumeTable", "delete_on_delta_schema_mismatch"), True)
+        self.assertEqual(
+            SchemaManager().get_schema("MyVolumeTable"),
+            get_schema("""a int, b int, c string, d timestamp"""),
+        )
+
         statements = list(SqlExecutor(sql).get_statements("*"))
-        self.assertEqual(len(statements), 3)
+        self.assertEqual(len(statements), 5)
+        self.assertIn(
+            "CREATE TABLE IF NOT EXISTS "
+            "delta.`/Volumes/my_catalog/my_db1/my_volume/tbl1`",
+            statements[4],
+        )
         self.assertEqual(
             statements[1],
             dedent("""\

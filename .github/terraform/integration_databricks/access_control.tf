@@ -122,65 +122,6 @@ resource "databricks_grants" "catalog_exl" {
   }
 }
 
-## Create extrenal location and grant privilages for capture data storage ---------------
-resource "databricks_external_location" "capture" {
-  provider = databricks.workspace
-
-  name = "${module.config.integration.capture_container_name}${var.uniqueRunId}"
-  url = join(
-    "",
-    [
-      "abfss://${module.config.integration.capture_container_name}",
-      "@${module.config.integration.resource_name}.dfs.core.windows.net/"
-    ]
-  )
-  credential_name = databricks_storage_credential.ex_storage_cred.id
-
-  comment = "Databricks external location for capture data"
-  depends_on = [
-    databricks_grants.ex_creds
-  ]
-}
-
-resource "databricks_grants" "capture" {
-  provider = databricks.workspace
-
-  external_location = databricks_external_location.capture.id
-  grant {
-    principal  = databricks_group.catalog_users.display_name
-    privileges = ["ALL_PRIVILEGES"]
-  }
-}
-
-## Create extrenal location and grant privilages for init data storage ---------------
-resource "databricks_external_location" "init" {
-  provider = databricks.workspace
-
-  name = "${data.azurerm_storage_container.init.name}${var.uniqueRunId}"
-  url = join(
-    "",
-    [
-      "abfss://${data.azurerm_storage_container.init.name}",
-      "@${data.azurerm_storage_container.init.storage_account_name}.dfs.core.windows.net/"
-    ]
-  )
-  credential_name = databricks_storage_credential.ex_storage_cred.id
-  comment         = "Databricks external location for init data"
-  depends_on = [
-    databricks_grants.ex_creds
-  ]
-}
-
-resource "databricks_grants" "init" {
-  provider = databricks.workspace
-
-  external_location = databricks_external_location.init.id
-  grant {
-    principal  = databricks_group.catalog_users.display_name
-    privileges = ["ALL_PRIVILEGES"]
-  }
-}
-
 # Access control for catalogs -------------------------------------------------------------------------
 
 ## Grant privilages for catalog

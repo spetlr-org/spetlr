@@ -13,6 +13,7 @@ from spetlr.testutils.stop_test_streams import stop_test_streams
 from spetlr.utils import DataframeCreator
 from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
+from tests.cluster.values import volumePath
 
 
 @unittest.skipUnless(
@@ -50,6 +51,10 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
             {
                 "query_name": "testquerytbl{ID}",
             },
+        )
+        tc.register(
+            cls.target_id,
+            {"checkpoint_path": volumePath("checkpoints{ID}", "StreamingTarget")},
         )
 
         SparkSqlExecutor().execute_sql_file("upsertloader-test")

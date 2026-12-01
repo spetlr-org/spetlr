@@ -34,13 +34,8 @@ output "integration" {
   value = {
     rg_name                = "spetlr${var.uniqueRunId}"
     resource_name          = "spetlr${var.uniqueRunId}"
-    eventhub_name          = "spetlreh"
     kv_secret_db_ws_url    = "Databricks--WorkspaceUrl"
     catalog_container_name = "catalog"
-    capture_container_name = "capture"
-    init_container_name    = "init"
-    init_drivers_folder    = "drivers"
-    pyodbc_driver_name     = "msodbcsql18_amd64.deb"
     captain = {
       display_name     = "spetrl_captain_${var.uniqueRunId}"
       kv_secret_id     = "Captain--ClientId"

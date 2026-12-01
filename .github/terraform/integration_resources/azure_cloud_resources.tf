@@ -24,7 +24,6 @@ resource "azurerm_storage_account" "storage_account" {
   account_replication_type        = "LRS"
   is_hns_enabled                  = true
   allow_nested_items_to_be_public = false
-  public_network_access_enabled   = true
 
   tags = {
     creator = module.config.tags.creator
@@ -41,16 +40,6 @@ resource "azurerm_storage_container" "catalog" {
   storage_account_id = azurerm_storage_account.storage_account.id
 }
 
-resource "azurerm_storage_container" "capture" {
-  name               = module.config.integration.capture_container_name
-  storage_account_id = azurerm_storage_account.storage_account.id
-}
-
-resource "azurerm_storage_container" "init" {
-  name               = module.config.integration.init_container_name
-  storage_account_id = azurerm_storage_account.storage_account.id
-}
-
 # Provision keyvault and setting access policies -------------------------------
 resource "azurerm_key_vault" "key_vault" {
   name                     = module.config.integration.resource_name
@@ -59,6 +48,8 @@ resource "azurerm_key_vault" "key_vault" {
   tenant_id                = data.azurerm_client_config.current.tenant_id
   sku_name                 = "standard"
   purge_protection_enabled = false
+  # access is granted with the access policies below
+  rbac_authorization_enabled = false
   tags = {
     creator = module.config.tags.creator
     system  = module.config.tags.system

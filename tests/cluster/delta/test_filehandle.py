@@ -13,22 +13,16 @@ from spetlr.filehandle import FileHandle
 from spetlr.functions import init_dbutils
 from spetlr.spark import Spark
 from spetlr.testutils.stop_test_streams import stop_test_streams
-from tests.cluster.values import resourceName
+from tests.cluster.values import volumePath
 
 
-@unittest.skip("TODO: Test uses mount points")
 class FileHandleTests(unittest.TestCase):
     sink_checkpoint_path: str = None
     path_unique_id = uuid.uuid4().hex
-    avrosource_checkpoint_path = (
-        f"/mnt/{resourceName()}/silver/{resourceName()}"
-        f"/avrolocation/{path_unique_id}/_checkpoint_path_avro"
+    avrosource_checkpoint_path = volumePath(
+        "avrolocation", path_unique_id, "_checkpoint_path_avro"
     )
-
-    avro_source_path = (
-        f"/mnt/{resourceName()}/silver/{resourceName()}/"
-        f"avrolocation/{path_unique_id}/AvroSource"
-    )
+    avro_source_path = volumePath("avrolocation", path_unique_id, "AvroSource")
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -51,9 +45,7 @@ class FileHandleTests(unittest.TestCase):
 
     def test_01_configure(self):
         tc = Configurator()
-        tc.register(
-            "MyDb", {"name": "TestDb{ID}", "path": "/mnt/spetlr/silver/testdb{ID}"}
-        )
+        tc.register("MyDb", {"name": "TestDb{ID}"})
         # add avro source
         tc.register(
             "AvroSource",
@@ -67,8 +59,8 @@ class FileHandleTests(unittest.TestCase):
         )
 
         # Add sink table
-        self.sink_checkpoint_path = (
-            "/mnt/spetlr/silver/testdb{ID}/_checkpoint_path_avrosink"
+        self.sink_checkpoint_path = volumePath(
+            "avrolocation", self.path_unique_id, "_checkpoint_path_avrosink"
         )
 
         # add eventhub sink
@@ -76,7 +68,6 @@ class FileHandleTests(unittest.TestCase):
             "AvroSink",
             {
                 "name": "{MyDb}.AvroSink",
-                "path": "{MyDb_path}/AvroSink",
                 "format": "delta",
                 "schema_location": self.sink_checkpoint_path,
                 "await_termination": True,
@@ -102,7 +93,6 @@ class FileHandleTests(unittest.TestCase):
                             _rescued_data string
                             )
                             USING DELTA
-                            LOCATION '{tc.get("AvroSink","path")}'
                         """)
 
         self._add_avro_data_to_source([(1, "a", "None"), (2, "b", "None")])
@@ -146,18 +136,6 @@ class FileHandleTests(unittest.TestCase):
         self._alter_specific_data()
         o.execute()
         self.assertEqual(6, result.count())
-
-    def _create_tbl_mirror(self):
-        dh = DeltaHandle.from_tc("MyTblMirror")
-        Spark.get().sql(f"""
-                            CREATE TABLE {dh.get_tablename()}
-                            (
-                            id int,
-                            name string,
-                            _rescued_data string
-                            )
-                            LOCATION '{Configurator().get("MyTblMirror","path")}'
-                        """)
 
     def _add_avro_data_to_source(self, input_data: List[Tuple[int, str, str]]):
         df = Spark.get().createDataFrame(

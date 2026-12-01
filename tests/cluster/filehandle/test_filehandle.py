@@ -9,14 +9,15 @@ from spetlr.filehandle import FileHandle
 from spetlr.functions import init_dbutils
 from spetlr.schema_manager import SchemaManager
 from spetlr.spark import Spark
+from tests.cluster.values import volumePath
 
 
 class FileHandleTests(DataframeTestCase):
     path_unique_id = uuid.uuid4().hex
 
-    avro_source_path = f"/test/{path_unique_id}/avro_source"
-    json_source_path = f"/test/{path_unique_id}/json_source"
-    parquet_source_path = f"/test/{path_unique_id}/parquet_source"
+    avro_source_path = volumePath(path_unique_id, "avro_source")
+    json_source_path = volumePath(path_unique_id, "json_source")
+    parquet_source_path = volumePath(path_unique_id, "parquet_source")
 
     raw_source_schema = T.StructType(
         [

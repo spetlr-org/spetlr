@@ -110,7 +110,7 @@ class CachedLoaderTests(unittest.TestCase):
         tc.clear_all_configurations()
         tc.set_debug()
 
-        tc.register("TestDb", dict(name="test{ID}", path="/tmp/test{ID}.db"))
+        tc.register("TestDb", dict(name="test{ID}"))
         tc.register(
             "CachedTest",
             dict(name="test{ID}.cachedloader_cache"),

@@ -1,4 +1,3 @@
-import unittest
 from datetime import datetime, timezone
 
 from pyspark.sql.types import (
@@ -19,9 +18,9 @@ from spetlr.etl.loaders import StreamLoader
 from spetlr.etl.loaders.scd2_loader import SCD2UpsertLoader
 from spetlr.spark import Spark
 from spetlr.testutils import stop_test_streams
+from tests.cluster.values import volumePath
 
 
-@unittest.skip("TODO: Test uses mount points")
 class TestSCD2Loader(DataframeTestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -628,7 +627,6 @@ class TestSCD2Loader(DataframeTestCase):
             "MyTbl",
             {
                 "name": "TestDb{ID}.TestTbl",
-                "path": "/mnt/spetlr/silver/testdb{ID}/testtbl",
                 "format": "delta",
             },
         )
@@ -671,9 +669,7 @@ class TestSCD2Loader(DataframeTestCase):
     def _register_database(self):
         tc = Configurator()
         tc.set_debug()
-        tc.register(
-            "MyDb", {"name": "TestDb{ID}", "path": "/mnt/spetlr/silver/testdb{ID}"}
-        )
+        tc.register("MyDb", {"name": "TestDb{ID}"})
 
     def _register_stream_tables(self):
         tc = Configurator()
@@ -682,10 +678,8 @@ class TestSCD2Loader(DataframeTestCase):
             "MyTblStreamSource",
             {
                 "name": "TestDb{ID}.MyTblStreamSource",
-                "path": "/mnt/spetlr/silver/testdb{ID}/testtblstreamsource",
                 "format": "delta",
-                "checkpoint_path": "/mnt/spetlr/silver/testdb{ID}/"
-                "_checkpoint_path_tblstreamsource",
+                "checkpoint_path": volumePath("scd2{ID}", "_checkpoint_source"),
                 "query_name": "testquerytblstreamsource{ID}",
             },
         )
@@ -694,10 +688,8 @@ class TestSCD2Loader(DataframeTestCase):
             "MyTblStreamSink",
             {
                 "name": "TestDb{ID}.TestTblStreamSink",
-                "path": "/mnt/spetlr/silver/testdb{ID}/testtblstreamsink",
                 "format": "delta",
-                "checkpoint_path": "/mnt/spetlr/silver/testdb{ID}/"
-                "_checkpoint_path_tblstreamsink",
+                "checkpoint_path": volumePath("scd2{ID}", "_checkpoint_sink"),
                 "query_name": "testquerytblstreamsink{ID}",
             },
         )

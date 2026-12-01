@@ -1,19 +1,5 @@
 ## This module is for creating keyvault secrets ##
 
-# Create a secret for the eh connection string -------------------------
-resource "azurerm_key_vault_secret" "eh_connection" {
-
-  key_vault_id = azurerm_key_vault.key_vault.id
-  name         = "EventHubConnection"
-  value        = azurerm_eventhub_authorization_rule.root.primary_connection_string
-  depends_on = [
-    azurerm_key_vault.key_vault,
-    azurerm_key_vault_access_policy.spn_access,
-    # azurerm_key_vault_access_policy.user_access,
-    azurerm_eventhub_authorization_rule.root
-  ]
-}
-
 # Create secrets for the created captain spn credentials ----------------
 resource "azurerm_key_vault_secret" "captain_id" {
   key_vault_id = azurerm_key_vault.key_vault.id
@@ -112,43 +98,3 @@ resource "azurerm_key_vault_secret" "cosmos_name" {
     azurerm_key_vault_access_policy.spn_access
   ]
 }
-
-
-# Create secrets for the log analytics workspace --------------------------
-resource "azurerm_key_vault_secret" "log_ws_id" {
-
-  key_vault_id = azurerm_key_vault.key_vault.id
-  name         = "LogAnalyticsWs--WorkspaceID"
-  value        = azurerm_log_analytics_workspace.logs.workspace_id
-  depends_on = [
-    azurerm_log_analytics_workspace.logs,
-    # azurerm_key_vault_access_policy.user_access,
-    azurerm_key_vault.key_vault,
-    azurerm_key_vault_access_policy.spn_access
-  ]
-}
-
-resource "azurerm_key_vault_secret" "log_ws_key1" {
-  key_vault_id = azurerm_key_vault.key_vault.id
-  name         = "LogAnalyticsWs--PrimaryKey"
-  value        = azurerm_log_analytics_workspace.logs.primary_shared_key
-  depends_on = [
-    azurerm_log_analytics_workspace.logs,
-    # azurerm_key_vault_access_policy.user_access,
-    azurerm_key_vault.key_vault,
-    azurerm_key_vault_access_policy.spn_access
-  ]
-}
-
-resource "azurerm_key_vault_secret" "log_ws_key2" {
-  key_vault_id = azurerm_key_vault.key_vault.id
-  name         = "LogAnalyticsWs--SecondaryKey"
-  value        = azurerm_log_analytics_workspace.logs.secondary_shared_key
-  depends_on = [
-    azurerm_log_analytics_workspace.logs,
-    # azurerm_key_vault_access_policy.user_access,
-    azurerm_key_vault.key_vault,
-    azurerm_key_vault_access_policy.spn_access
-  ]
-}
-

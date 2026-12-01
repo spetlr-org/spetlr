@@ -774,7 +774,12 @@ class PowerBi:
                         or df.IsEffectiveIdentityRolesRequired
                     )
                 )
-                and (df.ConfiguredBy.lower() if df.ConfiguredBy else None)
+                # pandas 3 represents missing strings as NaN instead of None
+                and (
+                    df.ConfiguredBy.lower()
+                    if isinstance(df.ConfiguredBy, str) and df.ConfiguredBy
+                    else None
+                )
                 not in self.exclude_creators
             ):
                 data = function(workspace_id, dataset_id, True)

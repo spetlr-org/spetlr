@@ -2,9 +2,9 @@ import unittest
 from datetime import datetime
 
 import pandas as pd
-from pandas.testing import assert_frame_equal
 
 from spetlr.power_bi.SparkPandasDataFrame import SparkPandasDataFrame
+from tests.local.power_bi import assert_frame_equal
 
 
 class TestSparkPandasDataFrame(unittest.TestCase):

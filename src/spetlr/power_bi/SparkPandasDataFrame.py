@@ -4,7 +4,6 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from dateutil.parser import parse
-from pandas.core.generic import NDFrameT
 from pyspark.sql import DataFrame
 from pytz import timezone, utc
 
@@ -26,7 +25,13 @@ class SparkPandasDataFrame:
     def __init__(
         self,
         json: Union[Dict, List],
-        schema: List[Tuple[Union[str, Callable[[pd.DataFrame], NDFrameT]], str, str]],
+        schema: List[
+            Tuple[
+                Union[str, Callable[[pd.DataFrame], Union[pd.DataFrame, pd.Series]]],
+                str,
+                str,
+            ]
+        ],
         *,
         indexing_columns: Optional[Union[int, List[int], str, List[str]]] = None,
         sorting_columns: Optional[Union[int, List[int], str, List[str]]] = None,

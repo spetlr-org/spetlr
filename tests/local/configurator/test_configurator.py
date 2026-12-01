@@ -115,6 +115,8 @@ class TestConfigurator(unittest.TestCase):
     def test_09_configure_from_sql(self):
         c = Configurator()
         c.clear_all_configurations()
+        # the MyVolume path in test1.sql uses {CATALOG}
+        c.register("CATALOG", "my_catalog")
         c.add_sql_resource_path(sql)
         c.set_prod()
 
@@ -159,7 +161,6 @@ class TestConfigurator(unittest.TestCase):
         )
 
         # path based table names, like delta.`/some/path`, keep their backticks
-        c.register("CATALOG", "my_catalog")
         c.set_prod()
         self.assertEqual(
             c.get("MyVolume", "path"), "/Volumes/my_catalog/my_db1/my_volume"

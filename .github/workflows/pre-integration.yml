@@ -8,6 +8,13 @@ on:
       - synchronize
       - reopened
 
+# A newer push to the same PR cancels older runs,
+# including integration tests still waiting for environment approval.
+# The integration test destroys its Azure resources even when cancelled.
+concurrency:
+  group: pre-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   unit_test:
     runs-on: ubuntu-latest

@@ -68,9 +68,14 @@ sql_server.upsert_to_table_by_name(df_new, "tableName", ["Id"])
 This nice class can help parse and execute sql-files. It can be used for both executing 
 spark and Azure sql queries.
 
-*NB: The parser uses the semicolon-character (;) to split the queries. If the character 
-is used for other purposes than closing a query, there might arise some executing 
-issues. Please use the Spark.get().sql() or SqlServer.sql() instead.* 
+The files are split into statements at each semicolon (;). Semicolons inside 
+strings, quoted names and comments don't count. Statements that contain only comments 
+are skipped.
+
+*NB: Only a semicolon ends a statement. The Databricks notebook cell separator 
+`-- COMMAND ----------` is an ordinary comment, so put a semicolon at the end of each 
+statement. A file that relies on the cell separator to end a statement raises an error 
+that says where to add the semicolon. The `statement_spliter` argument was removed.*
 
 In the example below the SqlExecutor is inherited, and your sql server is used 
 (see [SQL Server Class](#sql-server-class)). Furthermore, provide the module of the 

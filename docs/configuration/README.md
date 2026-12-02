@@ -302,6 +302,12 @@ The example is quite complex and demonstrates a number of features:
 - string substitution is available inside the schema, this allows schemas to be 
   constructed from other schemas.
 
+Details are extracted from `CREATE TABLE`, `CREATE SCHEMA` (or `DATABASE`), 
+`CREATE VIEW` and `CREATE VOLUME` statements. Statements must end with a semicolon. 
+If a statement has a key but spetlr can't parse it, for example a `CREATE` statement 
+with a syntax error, an exception is raised. `CREATE TABLE ... AS SELECT` is not 
+supported. Statements without a key are only split, not parsed.
+
 When using the configurator to parse `sql` code, the in-memory structure will be as 
 described in the section on hive-table specification.
 

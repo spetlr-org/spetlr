@@ -18,7 +18,7 @@ CREATE TABLE my_db.semi
   /* block; comment */
   b int -- line; comment
 )
-COMMENT 'it''s; fine'
+COMMENT 'it\\'s; fine'
 LOCATION "/Volumes/cat/sch/vol/semi;path";
 
 SELECT 'a;b', "c;d" /* ; */;

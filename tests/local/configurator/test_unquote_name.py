@@ -1,6 +1,6 @@
 import unittest
 
-from spetlr.configurator.sql.utils import _unquote_name
+from spetlr.sqlparsing.ddl import _unquote_name
 
 
 class TestUnquoteName(unittest.TestCase):

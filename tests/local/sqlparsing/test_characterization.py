@@ -20,6 +20,7 @@ from sqlglot.dialects.databricks import Databricks
 from sqlglot.errors import TokenError
 
 from spetlr.configurator.sql.parse_sql import parse_sql_code_to_config
+from spetlr.exceptions import SpetlrInvalidSqlException
 from spetlr.schema_manager.spark_schema import get_schema
 from spetlr.sql.SqlExecutor import SqlExecutor
 
@@ -47,11 +48,27 @@ def _tokens(sql: str):
 
 def _intended_changes(case: str, expected: dict) -> dict:
     """Apply the deliberate behaviour changes to an old snapshot result."""
+    config = expected["config"].get("ok")
+
+    if case == "edge:semicolons_in_strings_and_comments":
+        # The old parser did not unescape string literals.
+        config["MySemiTable"]["comment"] = "it's; fine"
+
+    if case == "tests/local/configurator/sql/test1.sql":
+        # CREATE VOLUME is now understood.
+        config["MyVolume"].update(
+            name="{MySparkDb}.my_volume", comment="Dummy Database 1 volume"
+        )
+
     return expected
 
 
 # Cases where the new code raises instead of returning a result.
-_INTENDED_ERRORS = set()
+_INTENDED_ERRORS = {
+    # sqlparse never failed on an unterminated string.
+    # The sqlglot tokenizer does, and spetlr reports it.
+    ("edge:unterminated_string", "statements"),
+}
 
 
 class TestCharacterization(unittest.TestCase):
@@ -100,7 +117,7 @@ class TestCharacterization(unittest.TestCase):
                 # statement splitting
                 executor = SqlExecutor()
                 if (case, "statements") in _INTENDED_ERRORS:
-                    with self.assertRaises(Exception):
+                    with self.assertRaises(SpetlrInvalidSqlException):
                         list(
                             executor.chop_and_substitute(
                                 sql, replacements=expected["replacements"]

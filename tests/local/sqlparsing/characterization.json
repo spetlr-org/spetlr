@@ -257,7 +257,7 @@
       "ok": {
         "MySemiTable": {
           "_raw_sql_schema": "\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n",
-          "comment": "it''s; fine",
+          "comment": "it\\'s; fine",
           "format": "delta",
           "name": "my_db.semi",
           "path": "/Volumes/cat/sch/vol/semi;path",
@@ -291,10 +291,10 @@
         }
       }
     },
-    "sql": "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it''s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";\n\nSELECT 'a;b', \"c;d\" /* ; */;\n",
+    "sql": "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it\\'s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";\n\nSELECT 'a;b', \"c;d\" /* ; */;\n",
     "statements": {
       "ok": [
-        "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it''s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";",
+        "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it\\'s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";",
         "\n\nSELECT 'a;b', \"c;d\" /* ; */;"
       ]
     }

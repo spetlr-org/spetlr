@@ -1,48 +1,35 @@
-import itertools
 import re
 from importlib import resources as ir
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, List, Optional, Union
-
-import sqlparse
+from typing import Dict, Optional, Union
 
 from spetlr.configurator.configurator import Configurator
-from spetlr.configurator.sql.init_sqlparse import parse
+from spetlr.exceptions import SpetlrInvalidSqlException
 from spetlr.schema_manager import SchemaManager
 from spetlr.spark import Spark
 from spetlr.sql import BaseExecutor
+from spetlr.sqlparsing.split import split_statements
 
 
 class SqlExecutor:
-    _DEFAULT = object()
-
     def __init__(
         self,
         base_module: Union[str, ModuleType] = None,
         server: BaseExecutor = None,
-        statement_spliter: Optional[List[str]] = _DEFAULT,
         *,
         ignore_empty_folder: bool = False,
     ):
         """Class to pre-treat sql statements and execute them.
         Replacement sequenced related to the Configurator will be inserted before
         execution.
-        Giving not statement_spliter is equivalent to [";", "-- COMMAND ----------"].
-        To disable splitting statements, please supply statement_spliter = None.
-        Semicolon will be treated correctly when quoted or in comments.
-
-        Default behavior supports spark, which will complain if given
-        no actual sql code or on multiple statements."""
+        Statements are split at each semicolon (;). Semicolons in strings,
+        quoted names and comments don't count.
+        Statements that contain only comments are skipped,
+        since spark complains if given no actual sql code."""
 
         self.base_module = base_module
         self.server = server
-        if statement_spliter is self._DEFAULT:
-            # the sequence "-- COMMAND ----------" is used in jupyter notebooks
-            # and separates cells.
-            # We treat it as another way to end a statement
-            statement_spliter = [";", "-- COMMAND ----------"]
-        self.statement_spliter = statement_spliter
         self.ignore_empty_folder = ignore_empty_folder
 
     def _wildcard_string_to_regexp(self, instr: str) -> str:
@@ -65,15 +52,18 @@ class SqlExecutor:
         exclude_pattern: str = None,
         replacements: Dict[str, str] = None,
     ):
-        """
-        NB: This sql parser can be challenged in parsing sql statements
-        which do not use semicolon as a query separator only.
-        """
-        for conts in self._get_raw_contents(
+        """Return the statements of all matching sql files,
+        with the replacements done."""
+        for file_name, conts in self._get_raw_files(
             file_pattern=file_pattern, exclude_pattern=exclude_pattern
         ):
-            for statement in self.chop_and_substitute(conts, replacements=replacements):
-                yield statement
+            try:
+                statements = list(
+                    self.chop_and_substitute(conts, replacements=replacements)
+                )
+            except SpetlrInvalidSqlException as e:
+                raise SpetlrInvalidSqlException(f"In {file_name}: {e}") from e
+            yield from statements
 
     def chop_and_substitute(
         self,
@@ -98,47 +88,11 @@ class SqlExecutor:
 
         sql_code = raw_sql.format(**replacements)
 
-        if self.statement_spliter is None:
-            code_parts = [sql_code]
-        elif ";" not in self.statement_spliter:
-            code_parts = [sql_code]
-            for sequence in self.statement_spliter:
-                code_parts = itertools.chain.from_iterable(
-                    part.split(sequence) for part in code_parts
-                )
-
-        else:
-            # if ; is included split the file into sql statements
-            # by using parse, we ensure not to split by escaped or commented
-            # occurrences of ;
-
-            for marker in self.statement_spliter:
-                if marker != ";":
-                    sql_code = sql_code.replace(marker, ";")
-
-            code_parts = [
-                "".join(token.value for token in statement)
-                for statement in parse(sql_code)
-            ]
-
-        for full_statement in code_parts:
-            cleaned_statement = (
-                (
-                    "".join(
-                        token.value
-                        for statement in parse(full_statement)
-                        for token in statement
-                        if token.ttype not in sqlparse.tokens.Comment
-                    )
-                )
-                .strip()
-                .strip(";")
-            )
-
+        for statement in split_statements(sql_code):
             # skip the statement unless it actually contains code.
             # spark.sql complains if you only give it comments
-            if cleaned_statement:
-                yield full_statement
+            if statement.has_code:
+                yield statement.sql
 
     def _get_raw_contents(
         self,
@@ -148,6 +102,15 @@ class SqlExecutor:
         """Return the raw file contents to be parsed on to replacement parsing,
         based on the searched module, filepattern and exclude_pattern.
         Returns a generator of strings."""
+        for _, contents in self._get_raw_files(file_pattern, exclude_pattern):
+            yield contents
+
+    def _get_raw_files(
+        self,
+        file_pattern: str,
+        exclude_pattern: str = None,
+    ):
+        """Like _get_raw_contents, but yields (file name, contents) pairs."""
 
         # prepare arguments:
         file_pattern = self._wildcard_string_to_regexp(file_pattern)
@@ -172,7 +135,7 @@ class SqlExecutor:
             found = True
             with ir.path(self.base_module, file_name) as file_path:
                 with open(file_path) as file:
-                    yield file.read()
+                    yield file_name, file.read()
 
         if not found and not self.ignore_empty_folder:
             raise ValueError(f"No matching .sql files found in '{self.base_module}'")
@@ -183,10 +146,7 @@ class SqlExecutor:
         exclude_pattern: str = None,
         replacements: Optional[Dict[str, str]] = None,
     ):
-        """
-        NB: This sql parser can be challenged in parsing sql statements
-        which do not use semicolon as a query separator only.
-        """
+        """Execute all statements of the matching sql files, in order."""
 
         executor = self.server or Spark.get()
 

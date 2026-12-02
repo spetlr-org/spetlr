@@ -58,7 +58,9 @@ spetlr_task = "spetlr.entry_points.generalized_task_entry_point:main"
 
 [dependency-groups]
 dev = [
-    "pyspark",
+    # The local spark must match the spark of the tested Databricks runtime.
+    # Databricks Runtime 18 LTS runs Spark 4.1.
+    "pyspark~=4.1.0",
     "pytest",
     "freezegun",
     "packaging",

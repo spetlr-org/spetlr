@@ -6,15 +6,14 @@ Visit SPETLR official webpage: [https://spetlr.com/](https://spetlr.com/)
 
 # NEWS
 
+- spetlr 18 is tested against Databricks Runtime 18 LTS (Spark 4.1, Scala 2.13, Python 3.12).
 - Breaking: `EventHubStream`, `EventHubJsonPublisher`, `EventhubStreamConnectionStringEncrypt`
   and the `spetlr.extractors` package (`EventhubStreamExtractor`) are removed.
   They needed the `azure-eventhubs-spark` connector, which does not exist for Scala 2.13.
   Use the Kafka connector that ships with Databricks, e.g. through `EventhubHandle`.
+- The CosmosDB tests use the connector `azure-cosmos-spark_4-1_2-13`.
 - Cluster test submission with spetlr-tools
-- Upgrade to Python 3.12
-- The spetlr library (probably except SQL connection with ODBC) still supports older LTS versions between 9.1 and 13.3, but only 16.4 is tested.
 - SQL ODBC driver version 18 is supported (this is a breaking change if you haven't upgraded your ODBC driver).
-- Newest CosmosDB connector is tested for compatibility with DBR LTS 16.4.
 
 # Table of Contents
 

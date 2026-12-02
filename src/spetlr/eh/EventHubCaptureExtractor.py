@@ -58,9 +58,13 @@ class EventHubCaptureExtractor:
         # there are many ways to extract these parts. We use a single regular expression
         # the parts are ordered by assumption (validated in manual tests)
         # but this ordering is not verified in order to prioritize performance
+        # The file path comes from the hidden _metadata column of the file source,
+        # input_file_name() is not supported by Unity Catalog.
         df = df.withColumn(
             "_parts",
-            f.expr('regexp_extract_all(input_file_name(),"[ymdh]=([0-9]+)/",1)'),
+            f.regexp_extract_all(
+                f.col("_metadata.file_path"), f.lit("[ymdh]=([0-9]+)/"), f.lit(1)
+            ),
         )
         df = df.withColumn("y", f.element_at("_parts", 1).cast("INTEGER"))
         df = df.withColumn("m", f.element_at("_parts", 2).cast("INTEGER"))

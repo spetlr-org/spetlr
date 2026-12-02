@@ -1,13 +1,12 @@
 # Plan: replace sqlparse with sqlglot
 
 **Status:** Proposal
-**Date:** 2026-12-01
+**Date:** 2026-12-01 (updated 2026-12-02)
 **Scope:** `spetlr.configurator.sql`, `spetlr.sql.SqlExecutor`, `spetlr.schema_manager.spark_schema`
 
 ## 1. Why
 
-spetlr uses [`sqlparse`](https://github.com/andialbrecht/sqlparse) (`>=0.4.4`, 0.5.3 in
-the dev venv). sqlparse is a non-validating *tokenizer with light grouping*. It
+spetlr uses [`sqlparse`](https://github.com/andialbrecht/sqlparse) (`>=0.4.4`). sqlparse is a non-validating *tokenizer with light grouping*. It
 knows little about Spark/Databricks, so we patch it:
 
 - [`init_sqlparse.py`](../src/spetlr/configurator/sql/init_sqlparse.py) **mutates
@@ -24,6 +23,67 @@ knows little about Spark/Databricks, so we patch it:
 maintained `databricks` dialect. It produces a typed AST, keeps comments, and has
 no runtime dependencies. Most of the custom code above would become AST lookups.
 
+### Pros and cons
+
+**For switching to sqlglot**
+
+- **A real parser instead of a tokenizer.** Clauses come back as typed nodes
+  (`LocationProperty`, `PartitionedByProperty`, `ClusteredByProperty`, `ColumnDef`,
+  …). About 600 lines of hand-written token walking in `configurator/sql/` and
+  `schema_manager/spark_schema.py` shrink to AST lookups.
+- **No global monkey-patching.** `init_sqlparse.py` changes sqlparse's default
+  lexer for the whole Python process and depends on a magic index (`38`) into
+  sqlparse internals. sqlglot gets dialect behaviour from subclasses that only
+  affect our own calls.
+- **A maintained Databricks dialect.** `CLUSTER BY [AUTO]`, `OPTIMIZE … ZORDER BY`,
+  `GENERATED`, `DEFAULT`, `TIMESTAMP_NTZ`, `VARIANT`, `SHALLOW CLONE`, `>>` and
+  `::` casts already work. With sqlparse, every new keyword is our job.
+- **Room to grow.** `CREATE TABLE … AS SELECT` (today `NotImplementedError`) and
+  newer column types become easy to support.
+- **Pure Python, no runtime dependencies.** That makes it easy to install on
+  Databricks clusters, and an optional Rust tokenizer (`sqlglot[rs]`) is
+  available.
+- **Actively developed**, with frequent releases and a large test suite.
+
+**Against switching, or costs to plan for**
+
+- **Placeholders aren't SQL.** The configurator parses files that still contain
+  `{name}` placeholders, and sqlglot fails or degrades to `exp.Command` on them.
+  We need reversible masking (5.1). It's simple, but it's one more layer to
+  maintain.
+- **Dialect gaps that matter to us.** `CREATE SCHEMA … WITH DBPROPERTIES`,
+  `MANAGED LOCATION` and `CREATE VOLUME` don't parse into an AST. Until they're
+  fixed upstream, we carry a small dialect subclass that relies on sqlglot's
+  parser internals (5.2, [sqlglot-upstream-changes.md](sqlglot-upstream-changes.md)).
+- **Upstream doesn't accept outside pull requests.** sqlglot now only takes pull
+  requests from its maintainers. We can open issues, but we can't control when
+  or whether they're fixed, so the subclass may be permanent.
+- **Fast-moving API.** sqlglot releases often and has had 30 major versions.
+  Node classes, argument names and module layout change (for example, parsers
+  moved into `sqlglot/parsers/` in v30). Because we don't pin dependencies, a
+  new release can break CI without warning, and someone has to fix it promptly.
+- **Silent degradation.** Anything sqlglot doesn't understand becomes
+  `exp.Command` with a log warning instead of an error. We must treat `Command`
+  as a hard failure wherever we need structure, or bad DDL passes through
+  unnoticed.
+- **Stricter than sqlparse.** sqlparse never fails. sqlglot raises on things
+  like unterminated strings, and may reject odd SQL that spetlr used to accept.
+  That is a behaviour change for users, even if Spark would reject the same SQL
+  later.
+- **Exact text must come from the source, not from sqlglot.** sqlglot normalises
+  case, quoting and comments when it regenerates SQL (`= true` → `=TRUE`, and
+  identity columns are rewritten to `BIGINT`). `SqlExecutor` output and
+  `_raw_sql_schema` must therefore be sliced from the original text using token
+  offsets (5.3, 5.4).
+- **Package size.** It's a larger package than sqlparse (several MB installed).
+  That makes no practical difference on Databricks.
+- **Migration effort.** About a few focused days, plus a full cluster test run,
+  spread over the phases in section 6.
+
+**Verdict:** worth doing for the configurator and `get_schema`, where a real AST
+replaces fragile token walking. For `SqlExecutor`, use only sqlglot's tokenizer,
+which is robust and keeps the exact source text.
+
 ## 2. Where sqlparse is used today
 
 | Area | Files | What it does with sqlparse |
@@ -35,7 +95,7 @@ no runtime dependencies. Most of the custom code above would become AST lookups.
 | Statement splitting | `sql/SqlExecutor.py` | Splits on `;` outside strings and comments, drops statements that only contain comments |
 | Schema strings | `schema_manager/spark_schema.py` | `get_schema("a int, b struct<...>")` → `pyspark.sql.types.StructType` |
 
-Dependency declared in [`setup.cfg`](../setup.cfg) (`sqlparse>=0.4.4`).
+Dependency declared in [`pyproject.toml`](../pyproject.toml) (`sqlparse>=0.4.4`).
 
 ## 3. The non-standard SQL we have to support
 
@@ -68,7 +128,7 @@ These requirements come from the existing tests and SQL fixtures
    …) must still split and execute correctly. Only `CREATE` statements with a magic
    `key` comment need full understanding.
 
-## 4. Probe results (sqlglot 30.36.0, `read="databricks"`)
+## 4. Probe results (sqlglot 30.37.0, `read="databricks"`)
 
 I ran quick probes against the test fixtures. The scripts are not committed;
 the results are summarised below.
@@ -85,6 +145,8 @@ the results are summarised below.
 | `CREATE DATABASE ... COMMENT ... LOCATION ...` | ✅ `Create(kind=SCHEMA)` |
 | `CREATE SCHEMA ... WITH DBPROPERTIES (...)` | ⚠️ Falls back to `exp.Command` (opaque text) and logs a warning |
 | `CREATE SCHEMA ... MANAGED LOCATION ...` | ⚠️ Falls back to `exp.Command` |
+| `CREATE VOLUME ... COMMENT ...` (used in `tests/local/configurator/sql/test1.sql`) | ⚠️ Falls back to `exp.Command` |
+| Every `.sql` fixture under `tests/`, placeholders masked | 29 statements parse into typed nodes. The only 3 that fall back to `exp.Command` are the two `CREATE DATABASE … WITH DBPROPERTIES` and the `CREATE VOLUME`. |
 | `CREATE TABLE ... AS SELECT` | ✅ (currently `NotImplementedError` in spetlr) |
 | `OPTIMIZE t ZORDER BY (a)` | ✅ `exp.Optimize` |
 | `VACUUM t`, `CREATE CATALOG c` | ⚠️ `exp.Command`. That's fine, because we only need to split these, not understand them. |
@@ -94,8 +156,9 @@ the results are summarised below.
 **Conclusion:** sqlglot covers almost everything natively. There are three gaps:
 
 1. **Placeholders**: solved by reversible masking (5.1).
-2. **`WITH DBPROPERTIES` / `MANAGED LOCATION` on schemas**: solved with a small
-   dialect subclass (5.2), plus an upstream PR.
+2. **`WITH DBPROPERTIES` / `MANAGED LOCATION` on schemas, and `CREATE VOLUME`**:
+   solved with a small dialect subclass (5.2), and reported upstream. The details
+   are in [sqlglot-upstream-changes.md](sqlglot-upstream-changes.md).
 3. **Byte-exact statement text**: solved by slicing the source text using token
    offsets instead of regenerating SQL (5.3).
 
@@ -139,9 +202,13 @@ class SpetlrDatabricks(Databricks):
         ...
 ```
 
-Keep this as small as possible, add a test for each extension, and send the same
-change upstream to sqlglot. Remove our override once a released sqlglot version
-includes it.
+Also make `CREATE VOLUME` parse into an `exp.Create` (kind `VOLUME`), so the configurator
+can read its name and comment.
+
+Keep this as small as possible and add a test for each extension. sqlglot only
+accepts pull requests from its maintainers, so report each gap as an issue using
+[sqlglot-upstream-changes.md](sqlglot-upstream-changes.md), and remove our override
+once a released sqlglot version includes it.
 
 ### 5.3 Statement splitting (`SqlExecutor`, configurator)
 
@@ -234,10 +301,12 @@ Each phase is a separate PR. sqlparse stays installed until phase 6.
 - These are the acceptance tests for every later phase.
 
 **Phase 1: foundation**
-- Add `sqlglot` to `setup.cfg` with an upper bound (see risks).
+- Add `sqlglot` to the `dependencies` in `pyproject.toml`, unpinned like every
+  other dependency (see risks).
 - Add `spetlr/sqlparsing/` with `placeholders.py` and `dialect.py` (DBPROPERTIES,
-  MANAGED LOCATION), with unit tests.
-- Open the upstream sqlglot PR for the dialect gaps.
+  MANAGED LOCATION, VOLUME), with unit tests.
+- Open the upstream sqlglot issues for the dialect gaps
+  ([sqlglot-upstream-changes.md](sqlglot-upstream-changes.md)).
 
 **Phase 2: statement splitting**
 - `split.py`, then switch `SqlExecutor.chop_and_substitute` and the loop in
@@ -259,7 +328,7 @@ Each phase is a separate PR. sqlparse stays installed until phase 6.
 
 **Phase 6: remove sqlparse**
 - Delete `init_sqlparse.py` and the old walker modules, and drop `sqlparse` from
-  `setup.cfg`.
+  `pyproject.toml` and `uv.lock`.
 - Release note: these modules were never public API, but if anyone imports
   `spetlr.configurator.sql.init_sqlparse`, keep a stub for one release that
   emits a `DeprecationWarning`, following recent practice in the repo.
@@ -268,7 +337,7 @@ Each phase is a separate PR. sqlparse stays installed until phase 6.
 
 | Risk | Mitigation |
 |---|---|
-| **sqlglot changes fast.** v30 at time of writing, with frequent major versions and AST changes. | Pin `sqlglot>=30,<31`. Only `spetlr/sqlparsing` imports sqlglot. Let `update-dependencies.yml` propose bumps, and rely on the phase-0 tests to catch breakage. |
+| **sqlglot changes fast.** v30 at time of writing, with frequent major versions and AST changes. | Don't pin: spetlr tests against the latest release of every dependency. Instead, only `spetlr/sqlparsing` imports sqlglot, and that package only uses the AST classes listed in 5.4 and 5.5. The phase-0 tests run in CI on every push and catch breakage from a new release. |
 | **The tokenizer can raise `TokenError`** (e.g. unterminated string), where sqlparse never failed. `SqlExecutor` runs arbitrary user SQL. | Catch the error and raise a clear spetlr error naming the file, rather than silently passing text through. Spark would reject that SQL anyway. *(Needs a decision, see 8.)* |
 | Unknown statements become `exp.Command` and log warnings. | Fine for splitting. Silence the `sqlglot` logger for these calls, or raise its level. |
 | Magic comments get attached to a different statement than with sqlparse. | Read comments from tokens per statement slice (5.3), and cover it in the phase-0 tests. |

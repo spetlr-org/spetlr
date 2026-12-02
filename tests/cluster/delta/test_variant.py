@@ -13,7 +13,8 @@ from tests.cluster.delta import variant
 class VariantTableTests(unittest.TestCase):
     """VARIANT columns declared in configurator sql must work end to end:
     the configurator parses the schema, the table is created from the sql,
-    and data written through a DeltaHandle can be read back."""
+    and data written through a DeltaHandle can be read back.
+    Also test the new timestamp_ntz type."""
 
     @classmethod
     def setUpClass(cls) -> None:

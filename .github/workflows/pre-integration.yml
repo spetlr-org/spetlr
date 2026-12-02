@@ -131,28 +131,37 @@ jobs:
           $clusterFile = Join-Path $env:RUNNER_TEMP "cluster.json"
           $cluster | ConvertTo-Json -Depth 10 | Set-Content $clusterFile
 
-          # The generated main.py runs pytest with -x. --maxfail overrides it,
-          # so one run reports all failing tests instead of only the first.
-          spetlr-test-job submit `
-                  --tests tests/ `
-                  --cluster-file $clusterFile `
-                  --requirements-file requirements_test.txt `
-                  --sparklibs-file .github/submit/sparklibs.json `
-                  --out-json test.json `
-                  --pytest-args="-vv --maxfail=1000" `
-                  --task tests/cluster `
-                  --upload-to workspace
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A new workspace can accept logins before it can start clusters.
+          # The run then fails at once with "does not have any associated
+          # worker environments", so submit it again after a pause.
+          for ($submission = 1; $submission -le 6; $submission++) {
+            # The generated main.py runs pytest with -x. --maxfail overrides it,
+            # so one run reports all failing tests instead of only the first.
+            spetlr-test-job submit `
+                    --tests tests/ `
+                    --cluster-file $clusterFile `
+                    --requirements-file requirements_test.txt `
+                    --sparklibs-file .github/submit/sparklibs.json `
+                    --out-json test.json `
+                    --pytest-args="-vv --maxfail=1000" `
+                    --task tests/cluster `
+                    --upload-to workspace
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          # A new workspace sometimes still rejects OAuth logins
-          # after the first successful one, so retry on that error.
-          for ($attempt = 1; $attempt -le 10; $attempt++) {
-            spetlr-test-job fetch --runid-json test.json 2>&1 | Tee-Object -Variable fetchOutput
-            $fetchExitCode = $LASTEXITCODE
-            if ($fetchExitCode -eq 0) { exit 0 }
-            if (-not ($fetchOutput -match "is inaccessible")) { exit $fetchExitCode }
-            Write-Host "The workspace rejected the login, retrying in 30 seconds"
-            Start-Sleep -Seconds 30
+            # A new workspace sometimes still rejects OAuth logins
+            # after the first successful one, so retry on that error.
+            for ($attempt = 1; $attempt -le 10; $attempt++) {
+              spetlr-test-job fetch --runid-json test.json 2>&1 | Tee-Object -Variable fetchOutput
+              $fetchExitCode = $LASTEXITCODE
+              if ($fetchExitCode -eq 0) { exit 0 }
+              if (-not ($fetchOutput -match "is inaccessible")) { break }
+              Write-Host "The workspace rejected the login, retrying in 30 seconds"
+              Start-Sleep -Seconds 30
+            }
+
+            if (-not ($fetchOutput -match "associated worker environments")) { exit $fetchExitCode }
+            Write-Host "The workspace cannot start clusters yet, submitting again in 60 seconds"
+            Start-Sleep -Seconds 60
           }
           exit $fetchExitCode
 

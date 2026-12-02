@@ -1,7 +1,11 @@
 # Plan: replace sqlparse with sqlglot
 
-**Status:** Proposal
+**Status:** Done (all phases in one PR, cluster tests run in CI)
 **Date:** 2026-12-01 (updated 2026-12-02)
+
+The code is in [`src/spetlr/sqlparsing/`](../src/spetlr/sqlparsing/). Where the
+implementation differs from the plan below, the section says so under
+"As built".
 **Scope:** `spetlr.configurator.sql`, `spetlr.sql.SqlExecutor`, `spetlr.schema_manager.spark_schema`
 
 ## 1. Why
@@ -275,6 +279,13 @@ Don't use `sqlglot.parse` for splitting. Use the **tokenizer**:
    up comments in the middle of a statement, which sqlparse did, without
    depending on how sqlglot attaches comments to AST nodes.
 
+   **As built:** comments are read from the text *between* the tokens of each
+   statement slice, by position, not from `token.comments`. The tokenizer
+   attaches comments that come before a `;` to the *previous* token, which for
+   a comment-only alias statement is the previous statement's `;`. Token
+   offsets are exact, so the gaps between tokens contain only whitespace and
+   comments.
+
 The tokenizer runs on placeholder-free text in `SqlExecutor` (after `.format`)
 and on masked text in the configurator.
 
@@ -311,6 +322,10 @@ props = stmt.args.get("properties")
   `key` raises `SpetlrConfiguratorInvalidSqlException` with the sqlglot message.
   Without a `key`, ignore it.
 
+  **As built:** only an `exp.Command` that starts with `CREATE` raises. Other
+  statements with a key that sqlglot only parses as a command (`VACUUM`, `MSCK`,
+  …) give no details, as before. Placeholders in error messages are unmasked.
+
 This replaces `create.py`, `table.py`, `db.py`, `view.py`, `substructures.py`,
 `utils.py`, `types.py`, `exceptions.py` and the sqlparse part of `comments.py`.
 The YAML handling in `comments.py` stays.
@@ -319,7 +334,7 @@ The YAML handling in `comments.py` stays.
 
 - Wrap the input as `CREATE TABLE __t (<schema>)`, parse it, and walk
   `Schema.expressions` (`ColumnDef`).
-- Map `exp.DataType.Type` to pyspark: `TEXT/VARCHAR/CHAR → StringType`,
+- Map `exp.DataType.Type` to pyspark: `TEXT → StringType`,
   `INT → IntegerType`, `BIGINT → LongType`, `TINYINT → ByteType`,
   `SMALLINT → ShortType`, `FLOAT → FloatType`, `DOUBLE → DoubleType`,
   `DECIMAL(p,s) → DecimalType`, `BOOLEAN`, `DATE`, `TIMESTAMP`, `BINARY`,
@@ -336,11 +351,22 @@ The YAML handling in `comments.py` stays.
   provides the type, and an older pyspark reports just the missing type. The
   tests in `tests/local/test_get_schema.py` and `tests/cluster/delta/test_variant.py`
   cover this. Other types that sqlglot knows but the current parser rejects
-  (e.g. `VOID`) keep raising.
+  (e.g. `VOID`, `VARCHAR`, `CHAR`) keep raising.
+
+  **As built:** `get_schema` parses with a variant of the dialect that accepts
+  user-defined type names, so that an unknown type like `foo` still raises
+  `NotImplementedError` naming it. sqlglot can't parse an unknown type inside
+  `struct<>`, so that case raises `SchemaExtractionError` with sqlglot's message.
+  The type table moved to `spetlr.sqlparsing.schema._SIMPLE_TYPES`.
 
 ## 6. Migration phases
 
 Each phase is a separate PR. sqlparse stays installed until phase 6.
+
+**As built:** all phases went into one PR, one commit for phase 0 and one for
+the switch, so that the snapshot in phase 0 was taken with the old code. The
+snapshot is `tests/local/sqlparsing/characterization.json`. The differential
+test of phase 2 is the same snapshot test.
 
 **Phase 0: lock down current behaviour (no sqlglot yet)**
 - Add characterization tests that store the current output of
@@ -389,7 +415,8 @@ Each phase is a separate PR. sqlparse stays installed until phase 6.
 
 **Phase 6: remove sqlparse**
 - Delete `init_sqlparse.py` and the old walker modules, and drop `sqlparse` from
-  `pyproject.toml` and `uv.lock`.
+  `pyproject.toml`. (`uv.lock` isn't committed.) `more_itertools` was only used
+  by the old walkers, so it was dropped too.
 - No deprecation stub: `init_sqlparse` and the walker modules are removed
   outright in the major version. They were never public API. Mention the removal
   in the release notes, in case anyone imported them.

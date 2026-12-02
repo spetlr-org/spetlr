@@ -11,7 +11,7 @@ docs.
 
 | Document | Status | Summary |
 |---|---|---|
-| [sqlglot-migration-plan.md](sqlglot-migration-plan.md) | Proposal | Replace `sqlparse` with `sqlglot` for SQL splitting, DDL extraction and schema parsing. Includes pros and cons. |
+| [sqlglot-migration-plan.md](sqlglot-migration-plan.md) | Done | Replace `sqlparse` with `sqlglot` for SQL splitting, DDL extraction and schema parsing. Includes pros and cons. |
 | [sqlglot-upstream-changes.md](sqlglot-upstream-changes.md) | Draft | Databricks DDL that sqlglot doesn't parse yet (`DBPROPERTIES`, `MANAGED LOCATION`, `VOLUME`, `DEEP CLONE`, …), with issue text, implementation sketches and a tested dialect subclass. Written to be carried over to a sqlglot fork. |
 
 ## Conventions

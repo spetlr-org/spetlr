@@ -62,8 +62,9 @@ def parse_single_sql_statement(sql_code: str) -> dict:
     which are returned as a dictionary.
     """
     masked, statements = _split(sql_code)
-    # This will fail unless there is exactly one statement
-    (statement,) = statements
+    # This will fail unless there is exactly one statement.
+    # Comments after the last semicolon are not a statement.
+    (statement,) = [s for s in statements if s.has_code]
 
     comment_attributes = _extract_comment_attributes(statement, masked)
 

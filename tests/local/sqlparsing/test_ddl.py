@@ -105,3 +105,11 @@ class TestDdl(unittest.TestCase):
             "-- spetlr.configurator path: /Volumes/{CAT}/s/v\nCREATE VOLUME s.v"
         )
         self.assertEqual(details, {"path": "/Volumes/{CAT}/s/v", "name": "s.v"})
+
+    def test_single_statement_ignores_trailing_comments(self):
+        details = parse_single_sql_statement(
+            "-- spetlr.configurator key: K\nCREATE TABLE t (a int);\n-- the end\n"
+        )
+        self.assertEqual(details["name"], "t")
+        with self.assertRaises(ValueError):
+            parse_single_sql_statement("SELECT 1; SELECT 2;")

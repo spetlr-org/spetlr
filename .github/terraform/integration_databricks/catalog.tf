@@ -36,6 +36,22 @@ resource "databricks_workspace_binding" "bind_ws" {
   binding_type   = "BINDING_TYPE_READ_WRITE"
 }
 
+# Catalogs created through the API have no default schema,
+# unlike catalogs created in the UI or with SQL.
+# Unqualified names such as views in the tests go to the default schema.
+resource "databricks_schema" "default" {
+  provider = databricks.workspace
+
+  catalog_name = databricks_catalog.catalog.name
+  name         = "default"
+  comment      = "Default schema for unqualified names"
+  owner        = databricks_group.catalog_users.display_name
+  depends_on = [
+    databricks_catalog.catalog,
+    databricks_grants.catalog
+  ]
+}
+
 resource "databricks_schema" "volumes" {
   provider = databricks.workspace
 

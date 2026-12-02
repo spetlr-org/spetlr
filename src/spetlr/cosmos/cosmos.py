@@ -7,6 +7,7 @@ from azure.core.exceptions import HttpResponseError
 from azure.cosmos import CosmosClient, DatabaseProxy, PartitionKey
 from azure.identity import ClientSecretCredential
 from azure.mgmt.cosmosdb import CosmosDBManagementClient
+from azure.mgmt.cosmosdb import models as cosmos_models
 from pyspark.sql import DataFrame
 from pyspark.sql.types import DataType
 from typing_extensions import deprecated
@@ -225,7 +226,12 @@ class CosmosDb(CosmosBaseServer):
                 self.resource_group,
                 self.account_name,
                 self.database,
-                {"resource": {"id": self.database}, "options": {}},
+                # Use the models rather than plain dicts: from azure-mgmt-cosmosdb 10,
+                # dicts are sent as they are, without the "properties" envelope.
+                cosmos_models.SqlDatabaseCreateUpdateParameters(
+                    resource=cosmos_models.SqlDatabaseResource(id=self.database),
+                    options=cosmos_models.CreateUpdateOptions(),
+                ),
             ).result()
             return self.client.get_database_client(self.database)
         return self.client.create_database_if_not_exists(id=self.database)
@@ -247,13 +253,17 @@ class CosmosDb(CosmosBaseServer):
                 self.account_name,
                 self.database,
                 table_name,
-                {
-                    "resource": {
-                        "id": table_name,
-                        "partition_key": {"paths": [partition_key], "kind": "Hash"},
-                    },
-                    "options": {"throughput": offer_throughput},
-                },
+                cosmos_models.SqlContainerCreateUpdateParameters(
+                    resource=cosmos_models.SqlContainerResource(
+                        id=table_name,
+                        partition_key=cosmos_models.ContainerPartitionKey(
+                            paths=[partition_key], kind="Hash"
+                        ),
+                    ),
+                    options=cosmos_models.CreateUpdateOptions(
+                        throughput=offer_throughput
+                    ),
+                ),
             ).result()
             return
 
@@ -302,19 +312,19 @@ class CosmosDb(CosmosBaseServer):
             )
 
             # Try to preserve throughput (manual or autoscale) via ARM
-            options = {}
+            options = cosmos_models.CreateUpdateOptions()
             try:
                 tp = mgmt.sql_resources.get_sql_container_throughput(
                     self.resource_group, self.account_name, self.database, table_name
                 )
                 if getattr(tp.resource, "throughput", None):
-                    options["throughput"] = tp.resource.throughput
+                    options.throughput = tp.resource.throughput
                 elif getattr(tp.resource, "autoscale_settings", None) and getattr(
                     tp.resource.autoscale_settings, "max_throughput", None
                 ):
-                    options["autoscale_settings"] = {
-                        "maxThroughput": tp.resource.autoscale_settings.max_throughput
-                    }
+                    options.autoscale_settings = cosmos_models.AutoscaleSettings(
+                        max_throughput=tp.resource.autoscale_settings.max_throughput
+                    )
             except HttpResponseError:
                 pass  # leave options empty if no dedicated throughput
 
@@ -328,15 +338,15 @@ class CosmosDb(CosmosBaseServer):
                 self.account_name,
                 self.database,
                 table_name,
-                {
-                    "resource": {
-                        "id": table_name,
-                        "partition_key": c.resource.partition_key,
-                        "indexing_policy": c.resource.indexing_policy,
-                        "default_ttl": c.resource.default_ttl,
-                    },
-                    "options": options,
-                },
+                cosmos_models.SqlContainerCreateUpdateParameters(
+                    resource=cosmos_models.SqlContainerResource(
+                        id=table_name,
+                        partition_key=c.resource.partition_key,
+                        indexing_policy=c.resource.indexing_policy,
+                        default_ttl=c.resource.default_ttl,
+                    ),
+                    options=options,
+                ),
             ).result()
             return
 

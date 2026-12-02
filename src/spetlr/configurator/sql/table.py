@@ -15,6 +15,7 @@ from .substructures import (
     _unpack_options,
 )
 from .types import _PeekableTokenList
+from .utils import _unquote_name
 
 
 def _walk_table_statement(statement: _PeekableTokenList) -> Dict:
@@ -27,7 +28,7 @@ def _walk_table_statement(statement: _PeekableTokenList) -> Dict:
         # This allows unpacking names like CREATE TABLE {MYDB}.tbl{ID}
         # which will return lots of parsing errors otherwise.
 
-        name_parts.append(next(statement).value.strip("`"))
+        name_parts.append(next(statement).value)
 
         try:
             blocks = _extract_table_blocks(statement)
@@ -36,7 +37,7 @@ def _walk_table_statement(statement: _PeekableTokenList) -> Dict:
         break
 
     object_details = blocks.get_simple_structure()
-    object_details["name"] = "".join(name_parts)
+    object_details["name"] = _unquote_name("".join(name_parts))
 
     return object_details
 

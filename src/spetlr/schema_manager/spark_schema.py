@@ -13,6 +13,38 @@ class SchemaExtractionError(Exception):
     pass
 
 
+# Sql type names that map directly to a pyspark type without parameters.
+_SIMPLE_TYPES = dict(
+    BOOLEAN=t.BooleanType,
+    BYTE=t.ByteType,
+    TINYINT=t.ByteType,
+    SHORT=t.ShortType,
+    SMALLINT=t.ShortType,
+    INT=t.IntegerType,
+    INTEGER=t.IntegerType,
+    LONG=t.LongType,
+    BIGINT=t.LongType,
+    FLOAT=t.FloatType,
+    REAL=t.FloatType,
+    DOUBLE=t.DoubleType,
+    DATE=t.DateType,
+    TIMESTAMP=t.TimestampType,
+    STRING=t.StringType,
+    BINARY=t.BinaryType,
+)
+
+# Types that only newer pyspark versions provide.
+# They are supported whenever the installed pyspark has them,
+# so that an older pyspark can still parse every other type.
+_OPTIONAL_TYPES = dict(
+    TIMESTAMP_NTZ="TimestampNTZType",
+    VARIANT="VariantType",
+)
+for _sql_name, _class_name in _OPTIONAL_TYPES.items():
+    if hasattr(t, _class_name):
+        _SIMPLE_TYPES[_sql_name] = getattr(t, _class_name)
+
+
 def get_schema(sql: str) -> t.StructType:
     """from sql table schema to structType"""
     sql = sql.strip()
@@ -222,27 +254,15 @@ def _get_data_type(iter) -> t.DataType:
 
     # Here below is a giant switch statement.
     # For each block, if it matches, it either returns or raises
-    try:
-        return dict(
-            BOOLEAN=t.BooleanType(),
-            BYTE=t.ByteType(),
-            TINYINT=t.ByteType(),
-            SHORT=t.ShortType(),
-            SMALLINT=t.ShortType(),
-            INT=t.IntegerType(),
-            INTEGER=t.IntegerType(),
-            LONG=t.LongType(),
-            BIGINT=t.LongType(),
-            FLOAT=t.FloatType(),
-            REAL=t.FloatType(),
-            DOUBLE=t.DoubleType(),
-            DATE=t.DateType(),
-            TIMESTAMP=t.TimestampType(),
-            STRING=t.StringType(),
-            BINARY=t.BinaryType(),
-        )[type_name]
-    except KeyError:
-        pass
+    if type_name in _SIMPLE_TYPES:
+        return _SIMPLE_TYPES[type_name]()
+
+    if type_name in _OPTIONAL_TYPES:
+        raise NotImplementedError(
+            f"Data type {type_name} needs pyspark.sql.types."
+            f"{_OPTIONAL_TYPES[type_name]}, "
+            "which this pyspark version does not provide."
+        )
 
     if type_name in ["DECIMAL", "DEC", "NUMERIC"]:
         # we need to parse the (scale,precision) block if present
@@ -296,4 +316,4 @@ def _get_data_type(iter) -> t.DataType:
 
         return t.MapType(key_type, value_type)
 
-    raise NotImplementedError(f"Data type not implementd: {type_name}")
+    raise NotImplementedError(f"Data type not implemented: {type_name}")

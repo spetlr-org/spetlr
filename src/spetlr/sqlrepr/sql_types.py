@@ -24,13 +24,12 @@ def repr_sql_types(obj: Union[StructField, DataType]):
 
     if isinstance(obj, ArrayType):
         return (
-            f"{obj.__class__.__name__}("
-            f"elementType={repr_sql_types(obj.elementType)})"
+            f"{obj.__class__.__name__}(elementType={repr_sql_types(obj.elementType)})"
         )
 
     if isinstance(obj, StructType):
         fields_part = ", ".join(repr_sql_types(f) for f in obj.fields)
-        return f"{obj.__class__.__name__}(" f"fields=[{fields_part}])"
+        return f"{obj.__class__.__name__}(fields=[{fields_part}])"
 
     if isinstance(obj, MapType):
         return (

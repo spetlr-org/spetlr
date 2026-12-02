@@ -53,7 +53,7 @@ class TestDeltaTableSpec(unittest.TestCase):
         # Assert that the location is set to None for managed tables
         self.assertIsNone(
             spec.location,
-            "The location should be None " "for managed Unity Catalog tables.",
+            "The location should be None for managed Unity Catalog tables.",
         )
         self.assertEqual(spec.name, "test_catalog.test_db.test_table")
         self.assertIsNone(spec.comment)  # Description is mapped to `comment`

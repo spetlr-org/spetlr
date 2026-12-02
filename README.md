@@ -64,22 +64,25 @@ pip install spetlr
 
 # Development Notes
 
-To prepare for development, please install these additional requirements:
+To prepare for development, install [uv](https://docs.astral.sh/uv/) and Java 21. Then run
 
-- Java 21
-- `pip install -r requirements_test.txt`
+    uv sync
 
-Then install the package locally
+This creates a `.venv` with Python 3.12, the package in editable mode and the dev dependencies.
+Formatting and linting use ruff:
 
-    python setup.py develop
+    uv run ruff format .
+    uv run ruff check --fix .
+
+The same checks run as a pre-commit hook, if you install it with `uvx pre-commit install`.
 
 ## Testing
 
 ### Local tests
 
-After installing the dev-requirements, execute tests by running:
+Execute the local tests by running:
 
-    pytest tests
+    uv run pytest tests/local
 
 These tests are located in the `./tests/local` folder and only require a Python interpreter. Pull requests will not be
 accepted if these tests do not pass. If you add new features, please include corresponding tests.
@@ -141,21 +144,13 @@ Releases to PyPI is an Github Action which needs to be manually triggered.
 
 
 # Requirements and dependencies
-The library has three txt-files at the root of the repo. These files defines three levels of requirements:
-- `requirements_install.txt` - this file contains the required libraries to be able to install spetlr.
-- `requirements_test.txt` - libraries required to run unit- and integration tests
-- `requirements_dev.txt` - libraries required in the development process in order to contribute to the repo
+The dependencies are declared in `pyproject.toml`:
+- `[project] dependencies` - the libraries required to install spetlr.
+- `[dependency-groups] dev` - the libraries required to develop and test spetlr locally.
+- `requirements_test.txt` - the libraries the cluster tests install on Databricks.
 
-All libraries and their dependencies are added with a fixed version to the configuration file `setup.cfg` using the defined requirements from `requirements_install.txt`.
-
-To __upgrade__ the the dependencies in the `setup.cfg` file do the following:
-
-1. Create a new branch
-2. Run `upgrade_requirements.ps1` in your terminal
-3. Commit the changes the script has made to the cfg file. If there are no changes, everything is up to date.
-4. The PR runs all tests and ensure that the library is compliant with any updates
-
-Note that if it is desired to upgrade a dependency, but not to its newest version, it is possible to set the desired version in the `requirements_install.txt`, then this will be respected by the upgrade script.
+The dependencies are not pinned and `uv.lock` is not committed.
+Every test run uses the latest releases, so that incompatibilities show up early.
 
 # Contact
 

@@ -177,8 +177,7 @@ class EventHubCaptureExtractor:
                 if hour_end <= tp:
                     # we can take a one-hour bite!
                     parts_to_load.append(
-                        f"y={fp.year:04}/m={fp.month:02}/"
-                        f"d={fp.day:02}/h={fp.hour:02}/"
+                        f"y={fp.year:04}/m={fp.month:02}/d={fp.day:02}/h={fp.hour:02}/"
                     )
                     fp = hour_end
                     continue

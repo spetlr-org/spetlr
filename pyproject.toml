@@ -1,12 +1,88 @@
 [build-system]
-requires = ["setuptools>=46.4.0", "wheel"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
-[tool.black]
+[project]
+name = "spetlr"
+dynamic = ["version"]
+description = "A python ETL libRary (SPETLR) for Databricks powered by Apache SPark."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Spetlr.Org", email = "spetlr.org@gmail.com" }]
+keywords = ["databricks", "pyspark"]
+requires-python = ">=3.12"
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Developers",
+    "Topic :: Software Development :: Build Tools",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: OS Independent",
+]
+# pyspark is not a dependency: it is provided by the Databricks runtime,
+# and installing it here clashes with other pyspark versions.
+dependencies = [
+    "pyyaml",
+    "sqlparse>=0.4.4",
+    "Deprecated",
+    "pyodbc",
+    "importlib-metadata",
+    "azure-cosmos",
+    "more_itertools",
+    "pycountry",
+    "databricks-sdk",
+    "numpy",
+    "urllib3",
+    "msal",
+    "pandas",
+    "python-dateutil",
+    "pytz",
+    "requests",
+    "typing-extensions",
+    "pycryptodome",
+    "azure-identity",
+    # The cosmos package is only relevant for the CosmosDb class.
+    # Remove it when the database and container methods are removed.
+    "azure-mgmt-cosmosdb",
+]
+
+[project.urls]
+Documentation = "https://github.com/spetlr-org/spetlr"
+"Bug Reports" = "https://github.com/spetlr-org/spetlr/issues"
+"Source Code" = "https://github.com/spetlr-org/spetlr"
+
+[project.scripts]
+spetlr_task = "spetlr.entry_points.generalized_task_entry_point:main"
+
+[dependency-groups]
+dev = [
+    "pyspark",
+    "pytest",
+    "freezegun",
+    "packaging",
+    "ruff",
+]
+
+[tool.setuptools.dynamic]
+version = { file = "src/VERSION.txt" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
 line-length = 88
-include = '\.pyi?$'
+extend-exclude = ["docs"]
 
+[tool.ruff.lint]
+# E, W and F match what flake8 checked before.
+select = ["E", "W", "F", "I"]
+# see rule list here: https://docs.astral.sh/ruff/rules/
 
-[tool.isort]
-profile = "black"
-src_paths = ["src", "tests"]
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["spetlr"]
+known-local-folder = ["tests"]

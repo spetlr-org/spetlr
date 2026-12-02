@@ -9,6 +9,7 @@ from spetlr.exceptions import SpetlrException
 from spetlr.power_bi.PowerBi import PowerBi
 from spetlr.power_bi.PowerBiClient import PowerBiClient
 from spetlr.power_bi.PowerBiException import PowerBiException
+
 from tests.local.power_bi import assert_frame_equal
 
 

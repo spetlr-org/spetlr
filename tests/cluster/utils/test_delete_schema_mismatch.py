@@ -7,6 +7,7 @@ from spetlr.configurator import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.sql import SqlExecutor
 from spetlr.utils import DeleteMismatchedSchemas
+
 from tests.cluster.utils import extras
 
 

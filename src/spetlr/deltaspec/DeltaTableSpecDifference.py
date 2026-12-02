@@ -58,7 +58,9 @@ class DeltaTableSpecDifference:
             f.name: (
                 f.default_factory()
                 if not isinstance(f.default_factory, _MISSING_TYPE)
-                else f.default if not isinstance(f.default, _MISSING_TYPE) else None
+                else f.default
+                if not isinstance(f.default, _MISSING_TYPE)
+                else None
             )
             for f in dataclasses.fields(self.target)
         }
@@ -413,7 +415,7 @@ class DeltaTableSpecDifference:
                     return []
                 else:
                     raise TableSpectNotEnforcable(
-                        "use allow_table_create for creation " f"of {target.name}"
+                        f"use allow_table_create for creation of {target.name}"
                     )
             else:
                 return [target.get_sql_create()]

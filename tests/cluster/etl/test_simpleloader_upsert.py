@@ -7,6 +7,7 @@ from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.etl.loaders import SimpleLoader
 from spetlr.utils import DataframeCreator
+
 from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 

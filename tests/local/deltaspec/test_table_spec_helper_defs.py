@@ -12,7 +12,6 @@ from spetlr.deltaspec.exceptions import TableSpecNotReadable
 
 
 class TestDeltaTableSpecMethods(unittest.TestCase):
-
     def setUp(self):
         """Setup a sample DeltaTableSpec object."""
         self.schema = StructType(

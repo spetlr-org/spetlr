@@ -1,4 +1,5 @@
 import argparse
+import json
 import os.path
 
 from spetlr.exceptions.cli_exceptions import SpetlrCliCheckFailed
@@ -31,7 +32,8 @@ def generate_keys_file(options):
     c.set_prod()
     new_conts = "# AUTO GENERATED FILE\n# contains all spetlr.Configurator keys\n\n"
     for key in sorted(c.all_keys()):
-        new_conts += f"{key} = {repr(key)}"
+        # json.dumps gives a double quoted python string literal
+        new_conts += f"{key} = {json.dumps(key)}"
         name = c.get(key, "name", None)
         path = c.get(key, "path", None)
         if name is not None:
@@ -39,16 +41,6 @@ def generate_keys_file(options):
         elif path is not None:
             new_conts += f"  # path: {path}"
         new_conts += "\n"
-
-    # if black is installed, use it to format the contents
-    try:
-        import black
-
-        new_conts = black.format_file_contents(
-            new_conts, fast=False, mode=black.FileMode()
-        )
-    except ModuleNotFoundError:
-        pass
 
     output_file = options.output_file or ""
     output_file = output_file.replace("\\", "/")

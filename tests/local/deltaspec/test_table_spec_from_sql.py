@@ -103,11 +103,12 @@ class TestDeltaTableSpecFromSQL(unittest.TestCase):
         USING DELTA
         """
 
-        with patch(
-            "spetlr.configurator.sql.parse_sql.parse_single_sql_statement"
-        ) as mock_parse_sql, patch(
-            "spetlr.schema_manager.spark_schema.get_schema"
-        ) as mock_get_schema:
+        with (
+            patch(
+                "spetlr.configurator.sql.parse_sql.parse_single_sql_statement"
+            ) as mock_parse_sql,
+            patch("spetlr.schema_manager.spark_schema.get_schema") as mock_get_schema,
+        ):
             mock_parse_sql.return_value = {
                 "name": "test_db.test_table",
                 "format": "delta",

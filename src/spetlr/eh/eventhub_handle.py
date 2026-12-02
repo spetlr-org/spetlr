@@ -104,7 +104,6 @@ class EventhubHandle(TableHandle):
         # The logic trust the explicit setted namespace
         # over the connectionstring
         if namespace is None:
-
             self.bootstrap_servers = (
                 urlparse(cstring_parts["Endpoint"]).netloc + ":9093"
             )

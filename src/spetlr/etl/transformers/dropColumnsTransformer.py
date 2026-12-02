@@ -12,7 +12,7 @@ class DropColumnsTransformer(Transformer):
         columnList: List[str],
         dataset_input_keys: List[str] = None,
         dataset_output_key: str = None,
-        consume_inputs: bool = True
+        consume_inputs: bool = True,
     ):
         super().__init__(
             dataset_input_keys=dataset_input_keys,

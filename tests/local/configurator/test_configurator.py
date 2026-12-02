@@ -8,6 +8,7 @@ from spetlr.exceptions import NoSuchValueException
 from spetlr.schema_manager import SchemaManager
 from spetlr.schema_manager.spark_schema import get_schema
 from spetlr.sql import SqlExecutor
+
 from tests.local.configurator import (
     sql,
     tables1,

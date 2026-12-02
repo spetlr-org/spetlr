@@ -161,7 +161,6 @@ class CosmosDb(CosmosBaseServer):
         if self._auth_mode == "key":
             spark.conf.set(f"{base}.accountKey", self.account_key)
         else:
-
             spark.conf.set(f"{base}.auth.type", "ServicePrincipal")
             spark.conf.set(f"{base}.account.tenantId", self.tenant_id)
             spark.conf.set(f"{base}.auth.aad.clientId", self.client_id)

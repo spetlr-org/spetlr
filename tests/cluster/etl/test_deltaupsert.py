@@ -6,6 +6,7 @@ from pyspark.testing import assertDataFrameEqual
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.utils import DataframeCreator
+
 from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 

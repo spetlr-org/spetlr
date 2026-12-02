@@ -330,24 +330,21 @@ class CachedLoader(Loader):
         spark.sql(f"""
                 MERGE INTO {p.cache_table_name} AS c
                 USING provisionalMarkupKeys AS p
-                ON  {' AND '.join(
-                f'(c.{col} = p.{col})' for col in p.key_cols
-            )}
+                ON  {" AND ".join(f"(c.{col} = p.{col})" for col in p.key_cols)}
                 WHEN MATCHED THEN
                     UPDATE SET {p.rowHash} = 0
                 WHEN NOT MATCHED THEN
-                    INSERT ( {', '.join(p.key_cols)},
+                    INSERT ( {", ".join(p.key_cols)},
                             {p.rowHash}, {p.loadedTime},
-                            {', '.join(other_cols)})
-                    VALUES ( {', '.join(f'p.{c}' for c in p.key_cols)},
+                            {", ".join(other_cols)})
+                    VALUES ( {", ".join(f"p.{c}" for c in p.key_cols)},
                             0, current_timestamp(),
-                            {', '.join('NULL' for _ in other_cols)})
+                            {", ".join("NULL" for _ in other_cols)})
             """)
         return pre_version
 
     @_retry_cache
     def _rollback_provisional_markup(self, version: int) -> None:
         Spark.get().sql(
-            f"RESTORE TABLE {self.params.cache_table_name} "
-            f"TO VERSION AS OF {version}"
+            f"RESTORE TABLE {self.params.cache_table_name} TO VERSION AS OF {version}"
         )

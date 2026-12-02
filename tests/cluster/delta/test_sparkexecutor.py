@@ -4,6 +4,7 @@ from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.spark import Spark
 from spetlr.sql import SqlExecutor
+
 from tests.cluster.delta import extras, views
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 

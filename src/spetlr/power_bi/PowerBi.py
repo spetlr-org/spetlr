@@ -120,8 +120,7 @@ class PowerBi:
             )
         if number_of_retries is None or number_of_retries < 0:
             raise ValueError(
-                "The 'number_of_retries' parameter "
-                "must be greater than or equal zero!"
+                "The 'number_of_retries' parameter must be greater than or equal zero!"
             )
         if max_parallelism is not None and max_parallelism < 0:
             raise ValueError(

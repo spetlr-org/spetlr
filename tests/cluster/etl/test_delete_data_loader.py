@@ -12,6 +12,7 @@ from spetlr.functions import get_unique_tempview_name
 from spetlr.sql import SqlHandle
 from spetlr.sql.SqlServer import SqlServer
 from spetlr.utils import DataframeCreator
+
 from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 

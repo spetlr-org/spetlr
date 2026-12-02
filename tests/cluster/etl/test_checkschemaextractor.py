@@ -9,6 +9,7 @@ from spetlr.etl.loaders import SimpleLoader
 from spetlr.exceptions import SchemasNotEqualException
 from spetlr.schema_manager import SchemaManager
 from spetlr.spark import Spark
+
 from tests.cluster.etl import extras
 from tests.cluster.etl.extras.schemas import test_base_schema
 

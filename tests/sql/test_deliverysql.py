@@ -7,9 +7,9 @@ from pyspark.testing import assertDataFrameEqual
 from spetlr import Configurator
 from spetlr.functions import get_unique_tempview_name
 from spetlr.utils import DataframeCreator
-from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 
 from . import extras
+from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 
 
 class DeliverySqlServerTests(unittest.TestCase):

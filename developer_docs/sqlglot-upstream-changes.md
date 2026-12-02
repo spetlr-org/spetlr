@@ -401,5 +401,5 @@ Verified behaviour with `dialect=ExtendedDatabricks`:
 The subclass relies on private parser methods (`_parse_property_assignment`,
 `_parse_wrapped_properties`, `_parse_with_property`, `_parse_create`,
 `_match_text_seq`, `_retreat`). These have been stable, but they're not
-public API, so cover the subclass with tests that run against every new sqlglot
-release.
+public API, so pin sqlglot to an exact version, cover the subclass with tests,
+and run them whenever you bump the pin.

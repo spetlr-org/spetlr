@@ -1,14 +1,20 @@
 from typing import List
 
 import pyspark.sql.functions as F
+from deprecated import deprecated
 from pyspark.sql import DataFrame
-from timezonefinder import TimezoneFinder
 
 from spetlr.etl import Transformer
 from spetlr.etl.types import dataset_group
 from spetlr.exceptions import ColumnDoesNotExistException
 
 
+@deprecated(
+    reason="TimeZoneTransformer will be removed. spetlr no longer depends on "
+    "timezonefinder, because its version 9 requires numpy 2, which breaks the "
+    "preinstalled pandas on Databricks Runtime 16.4. "
+    "Install a compatible timezonefinder yourself to keep using it.",
+)
 class TimeZoneTransformer(Transformer):
     """
     This transformer extracts a timezone using longitude and latitude.
@@ -67,6 +73,9 @@ class TimeZoneTransformer(Transformer):
             raise ColumnDoesNotExistException(
                 "The specified longitude column is not in the DataFrame"
             )
+
+        # spetlr no longer installs timezonefinder, so import it only when used.
+        from timezonefinder import TimezoneFinder
 
         timezone_extractor = F.udf(
             lambda latitude, longitude: (

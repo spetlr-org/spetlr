@@ -5,6 +5,5 @@ black
 isort
 flake8
 spetlr-tools
-timezonefinder
 pycountry
 freezegun

@@ -1,3 +1,5 @@
+import unittest
+
 from pyspark.sql import types as T
 from spetlrtools.testing import DataframeTestCase
 
@@ -5,6 +7,9 @@ from spetlr.etl.transformers import TimeZoneTransformer
 from spetlr.spark import Spark
 
 
+@unittest.skip(
+    "TimeZoneTransformer is deprecated and spetlr no longer installs timezonefinder"
+)
 class TimeZoneTransformerTest(DataframeTestCase):
     def test_timezone_transformer(self):
         input_schema = T.StructType(

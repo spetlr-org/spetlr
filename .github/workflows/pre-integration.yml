@@ -131,13 +131,15 @@ jobs:
           $clusterFile = Join-Path $env:RUNNER_TEMP "cluster.json"
           $cluster | ConvertTo-Json -Depth 10 | Set-Content $clusterFile
 
+          # The generated main.py runs pytest with -x. --maxfail overrides it,
+          # so one run reports all failing tests instead of only the first.
           spetlr-test-job submit `
                   --tests tests/ `
                   --cluster-file $clusterFile `
                   --requirements-file requirements_test.txt `
                   --sparklibs-file .github/submit/sparklibs.json `
                   --out-json test.json `
-                  --pytest-args="-vv" `
+                  --pytest-args="-vv --maxfail=1000" `
                   --task tests/cluster `
                   --upload-to workspace
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

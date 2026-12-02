@@ -26,6 +26,9 @@ classifiers = [
 dependencies = [
     "pyyaml",
     "sqlparse>=0.4.4",
+    # Pinned on purpose, unlike the other dependencies: spetlr's dialect
+    # subclass uses private sqlglot parser methods. Bump it deliberately.
+    "sqlglot==30.37.0",
     "Deprecated",
     "pyodbc",
     "importlib-metadata",

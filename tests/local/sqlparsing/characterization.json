@@ -1,0 +1,995 @@
+{
+  "edge:backtick_names": {
+    "config": {
+      "ok": {
+        "MyTickDb": {
+          "format": "db",
+          "name": "tick_db{ID}"
+        },
+        "MyTickTable": {
+          "_raw_sql_schema": "\n  `a col` int,\n  `b` string\n",
+          "format": "delta",
+          "name": "my_db.`tick tbl`",
+          "schema": {
+            "sql": "\n  `a col` int,\n  `b` string\n"
+          }
+        }
+      }
+    },
+    "replacements": {
+      "ID": "ph_ID"
+    },
+    "schemas": {
+      "MyTickTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a col",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MyTickTable\nCREATE TABLE `my_db`.`tick tbl`\n(\n  `a col` int,\n  `b` string\n);\n\n-- spetlr.Configurator key: MyTickDb\nCREATE SCHEMA IF NOT EXISTS `tick_db{ID}`;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MyTickTable\nCREATE TABLE `my_db`.`tick tbl`\n(\n  `a col` int,\n  `b` string\n);",
+        "\n\n-- spetlr.Configurator key: MyTickDb\nCREATE SCHEMA IF NOT EXISTS `tick_dbph_ID`;"
+      ]
+    }
+  },
+  "edge:empty_file": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {},
+    "schemas": {},
+    "sql": "",
+    "statements": {
+      "ok": []
+    }
+  },
+  "edge:escaped_braces": {
+    "config": {
+      "ok": {
+        "MyBraceTable": {
+          "_raw_sql_schema": "\n  a string COMMENT \"json {{like}} this\"\n",
+          "comment": "{{not_a_placeholder}}",
+          "format": "delta",
+          "name": "my_db{ID}.braces",
+          "schema": {
+            "sql": "\n  a string COMMENT \"json {{like}} this\"\n"
+          }
+        }
+      }
+    },
+    "replacements": {
+      "ID": "ph_ID"
+    },
+    "schemas": {
+      "MyBraceTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {
+                "comment": "json {{like}} this"
+              },
+              "name": "a",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MyBraceTable\nCREATE TABLE my_db{ID}.braces\n(\n  a string COMMENT \"json {{like}} this\"\n)\nCOMMENT \"{{not_a_placeholder}}\";\n\nSELECT '{{x}}' AS lit;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MyBraceTable\nCREATE TABLE my_dbph_ID.braces\n(\n  a string COMMENT \"json {like} this\"\n)\nCOMMENT \"{not_a_placeholder}\";",
+        "\n\nSELECT '{x}' AS lit;"
+      ]
+    }
+  },
+  "edge:magic_comment_between_name_and_schema": {
+    "config": {
+      "ok": {
+        "MyMidTable": {
+          "_raw_sql_schema": "\n  a int\n",
+          "format": "delta",
+          "name": "my_db.tbl",
+          "schema": {
+            "sql": "\n  a int\n"
+          }
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {
+      "MyMidTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "CREATE TABLE IF NOT EXISTS my_db.tbl\n-- spetlr.Configurator key: MyMidTable\n(\n  a int\n)\nUSING DELTA;\n",
+    "statements": {
+      "ok": [
+        "CREATE TABLE IF NOT EXISTS my_db.tbl\n-- spetlr.Configurator key: MyMidTable\n(\n  a int\n)\nUSING DELTA;"
+      ]
+    }
+  },
+  "edge:nested_struct_with_comments": {
+    "config": {
+      "ok": {
+        "MyNestedTable": {
+          "_raw_sql_schema": "\n  id bigint NOT NULL COMMENT \"the id\",\n  cplx struct< -- why\n    someId:string,\n    details:struct/* really */<id:string>,\n    blabla : array< int >\n  >,\n  m map<int, struct<x: decimal(10,2)>>\n",
+          "format": "delta",
+          "name": "my_db.nested",
+          "partitioned_by": [
+            "id"
+          ],
+          "schema": {
+            "sql": "\n  id bigint NOT NULL COMMENT \"the id\",\n  cplx struct< -- why\n    someId:string,\n    details:struct/* really */<id:string>,\n    blabla : array< int >\n  >,\n  m map<int, struct<x: decimal(10,2)>>\n"
+          }
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {
+      "MyNestedTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {
+                "comment": "the id"
+              },
+              "name": "id",
+              "nullable": false,
+              "type": "long"
+            },
+            {
+              "metadata": {},
+              "name": "cplx",
+              "nullable": true,
+              "type": {
+                "fields": [
+                  {
+                    "metadata": {},
+                    "name": "someId",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  {
+                    "metadata": {},
+                    "name": "details",
+                    "nullable": true,
+                    "type": {
+                      "fields": [
+                        {
+                          "metadata": {},
+                          "name": "id",
+                          "nullable": true,
+                          "type": "string"
+                        }
+                      ],
+                      "type": "struct"
+                    }
+                  },
+                  {
+                    "metadata": {},
+                    "name": "blabla",
+                    "nullable": true,
+                    "type": {
+                      "containsNull": true,
+                      "elementType": "integer",
+                      "type": "array"
+                    }
+                  }
+                ],
+                "type": "struct"
+              }
+            },
+            {
+              "metadata": {},
+              "name": "m",
+              "nullable": true,
+              "type": {
+                "keyType": "integer",
+                "type": "map",
+                "valueContainsNull": true,
+                "valueType": {
+                  "fields": [
+                    {
+                      "metadata": {},
+                      "name": "x",
+                      "nullable": true,
+                      "type": "decimal(10,2)"
+                    }
+                  ],
+                  "type": "struct"
+                }
+              }
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MyNestedTable\nCREATE TABLE my_db.nested\n(\n  id bigint NOT NULL COMMENT \"the id\",\n  cplx struct< -- why\n    someId:string,\n    details:struct/* really */<id:string>,\n    blabla : array< int >\n  >,\n  m map<int, struct<x: decimal(10,2)>>\n)\nUSING DELTA\nPARTITIONED BY (id);\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MyNestedTable\nCREATE TABLE my_db.nested\n(\n  id bigint NOT NULL COMMENT \"the id\",\n  cplx struct< -- why\n    someId:string,\n    details:struct/* really */<id:string>,\n    blabla : array< int >\n  >,\n  m map<int, struct<x: decimal(10,2)>>\n)\nUSING DELTA\nPARTITIONED BY (id);"
+      ]
+    }
+  },
+  "edge:only_comments": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {},
+    "schemas": {},
+    "sql": "-- just a comment\n/* and a block\n   comment */\n",
+    "statements": {
+      "ok": []
+    }
+  },
+  "edge:semicolons_in_strings_and_comments": {
+    "config": {
+      "ok": {
+        "MySemiTable": {
+          "_raw_sql_schema": "\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n",
+          "comment": "it''s; fine",
+          "format": "delta",
+          "name": "my_db.semi",
+          "path": "/Volumes/cat/sch/vol/semi;path",
+          "schema": {
+            "sql": "\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n"
+          }
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {
+      "MySemiTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {
+                "comment": "semi; colon"
+              },
+              "name": "a",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it''s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";\n\nSELECT 'a;b', \"c;d\" /* ; */;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MySemiTable\nCREATE TABLE my_db.semi\n(\n  a string COMMENT \"semi; colon\",\n  /* block; comment */\n  b int -- line; comment\n)\nCOMMENT 'it''s; fine'\nLOCATION \"/Volumes/cat/sch/vol/semi;path\";",
+        "\n\nSELECT 'a;b', \"c;d\" /* ; */;"
+      ]
+    }
+  },
+  "edge:unterminated_string": {
+    "config": {
+      "error": "SpetlrConfiguratorInvalidSqlException",
+      "message": "Unknown statement form encountered."
+    },
+    "replacements": {},
+    "schemas": {},
+    "sql": "-- spetlr.Configurator key: MyBrokenTable\nCREATE TABLE my_db.broken\n(\n  a int\n)\nCOMMENT \"never closed;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MyBrokenTable\nCREATE TABLE my_db.broken\n(\n  a int\n)\nCOMMENT \"never closed;"
+      ]
+    }
+  },
+  "tests/cluster/delta/extras/deletedataloader-test.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "DeleteDataLoaderDb": "ph_DeleteDataLoaderDb",
+      "DeleteDataLoaderDummy": "ph_DeleteDataLoaderDummy"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {DeleteDataLoaderDb}\nCOMMENT \"Contains Incremental Base test data\";\n\nCREATE TABLE IF NOT EXISTS {DeleteDataLoaderDummy}\n(\n    col1 INTEGER,\n    col2 FLOAT,\n    col3 STRING,\n    col4 TIMESTAMP\n)\nUSING DELTA\nCOMMENT \"Contains DeleteDataLoader Base test data\"\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_DeleteDataLoaderDb\nCOMMENT \"Contains Incremental Base test data\";",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_DeleteDataLoaderDummy\n(\n    col1 INTEGER,\n    col2 FLOAT,\n    col3 STRING,\n    col4 TIMESTAMP\n)\nUSING DELTA\nCOMMENT \"Contains DeleteDataLoader Base test data\"\n"
+      ]
+    }
+  },
+  "tests/cluster/delta/extras/test1.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "SparkTestDb": "ph_SparkTestDb",
+      "SparkTestTable1": "ph_SparkTestTable1"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {SparkTestDb};\n\nCREATE TABLE IF NOT EXISTS {SparkTestTable1}(\na int\n)\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_SparkTestDb;",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_SparkTestTable1(\na int\n)\n"
+      ]
+    }
+  },
+  "tests/cluster/delta/extras/test2_debug.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "SparkTestDb2": "ph_SparkTestDb2",
+      "SparkTestTable2": "ph_SparkTestTable2"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {SparkTestDb2};\n\nCREATE TABLE IF NOT EXISTS {SparkTestTable2}(\na int\n)\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_SparkTestDb2;",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_SparkTestTable2(\na int\n)\n"
+      ]
+    }
+  },
+  "tests/cluster/delta/extras/upsertloader-test.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "UpsertLoaderDb": "ph_UpsertLoaderDb",
+      "UpsertLoaderDummy": "ph_UpsertLoaderDummy",
+      "UpsertLoaderStreamingSource": "ph_UpsertLoaderStreamingSource",
+      "UpsertLoaderStreamingTarget": "ph_UpsertLoaderStreamingTarget"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {UpsertLoaderDb}\nCOMMENT \"Contains Incremental Base test data\";\n\nCREATE TABLE IF NOT EXISTS {UpsertLoaderDummy}\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains UpsertLoader test data\";\n\nCREATE TABLE IF NOT EXISTS {UpsertLoaderStreamingSource}\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains streaming UpsertLoader test data\";\n\n\nCREATE TABLE IF NOT EXISTS {UpsertLoaderStreamingTarget}\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains streaming UpsertLoader test data\";\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_UpsertLoaderDb\nCOMMENT \"Contains Incremental Base test data\";",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_UpsertLoaderDummy\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains UpsertLoader test data\";",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_UpsertLoaderStreamingSource\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains streaming UpsertLoader test data\";",
+        "\n\n\nCREATE TABLE IF NOT EXISTS ph_UpsertLoaderStreamingTarget\n(\n    col1 INTEGER,\n    col2 INTEGER,\n    col3 STRING\n)\nUSING DELTA\nCOMMENT \"Contains streaming UpsertLoader test data\";"
+      ]
+    }
+  },
+  "tests/cluster/delta/variant/variant_tables.sql": {
+    "config": {
+      "ok": {
+        "VariantDb": {
+          "comment": "Tests tables with VARIANT columns",
+          "format": "db",
+          "name": "variant_test_db{ID}"
+        },
+        "VariantTable": {
+          "_raw_sql_schema": "\n  id int NOT NULL,\n  payload variant COMMENT \"raw json payload\",\n  nested struct<label: string, extra: variant>,\n  items array<variant>,\n  loaded_at timestamp_ntz\n",
+          "comment": "Table with VARIANT columns",
+          "format": "delta",
+          "name": "{VariantDb}.variant_tbl",
+          "schema": {
+            "sql": "\n  id int NOT NULL,\n  payload variant COMMENT \"raw json payload\",\n  nested struct<label: string, extra: variant>,\n  items array<variant>,\n  loaded_at timestamp_ntz\n"
+          }
+        }
+      }
+    },
+    "replacements": {
+      "ID": "ph_ID",
+      "VariantDb": "ph_VariantDb"
+    },
+    "schemas": {
+      "VariantTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "id",
+              "nullable": false,
+              "type": "integer"
+            },
+            {
+              "metadata": {
+                "comment": "raw json payload"
+              },
+              "name": "payload",
+              "nullable": true,
+              "type": "variant"
+            },
+            {
+              "metadata": {},
+              "name": "nested",
+              "nullable": true,
+              "type": {
+                "fields": [
+                  {
+                    "metadata": {},
+                    "name": "label",
+                    "nullable": true,
+                    "type": "string"
+                  },
+                  {
+                    "metadata": {},
+                    "name": "extra",
+                    "nullable": true,
+                    "type": "variant"
+                  }
+                ],
+                "type": "struct"
+              }
+            },
+            {
+              "metadata": {},
+              "name": "items",
+              "nullable": true,
+              "type": {
+                "containsNull": true,
+                "elementType": "variant",
+                "type": "array"
+              }
+            },
+            {
+              "metadata": {},
+              "name": "loaded_at",
+              "nullable": true,
+              "type": "timestamp_ntz"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: VariantDb\nCREATE SCHEMA IF NOT EXISTS variant_test_db{ID}\nCOMMENT \"Tests tables with VARIANT columns\";\n\n-- spetlr.Configurator key: VariantTable\nCREATE TABLE IF NOT EXISTS {VariantDb}.variant_tbl\n(\n  id int NOT NULL,\n  payload variant COMMENT \"raw json payload\",\n  nested struct<label: string, extra: variant>,\n  items array<variant>,\n  loaded_at timestamp_ntz\n)\nUSING DELTA\nCOMMENT \"Table with VARIANT columns\";\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: VariantDb\nCREATE SCHEMA IF NOT EXISTS variant_test_dbph_ID\nCOMMENT \"Tests tables with VARIANT columns\";",
+        "\n\n-- spetlr.Configurator key: VariantTable\nCREATE TABLE IF NOT EXISTS ph_VariantDb.variant_tbl\n(\n  id int NOT NULL,\n  payload variant COMMENT \"raw json payload\",\n  nested struct<label: string, extra: variant>,\n  items array<variant>,\n  loaded_at timestamp_ntz\n)\nUSING DELTA\nCOMMENT \"Table with VARIANT columns\";"
+      ]
+    }
+  },
+  "tests/cluster/delta/views/views.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "SparkTestTable1": "ph_SparkTestTable1",
+      "my_view_name": "ph_my_view_name"
+    },
+    "schemas": {},
+    "sql": "CREATE OR REPLACE VIEW {my_view_name}\nAS\nSELECT * from {SparkTestTable1};\n\n",
+    "statements": {
+      "ok": [
+        "CREATE OR REPLACE VIEW ph_my_view_name\nAS\nSELECT * from ph_SparkTestTable1;"
+      ]
+    }
+  },
+  "tests/cluster/schema_manager/extras/test_schema.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "SchemaTestDb": "ph_SchemaTestDb",
+      "SchemaTestTable1": "ph_SchemaTestTable1",
+      "SchemaTestTable1_format": "ph_SchemaTestTable1_format",
+      "SchemaTestTable1_schema": "ph_SchemaTestTable1_schema"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {SchemaTestDb}\nCOMMENT \"Contains schema testing data\";\n\nCREATE TABLE IF NOT EXISTS {SchemaTestTable1}\n(\n    {SchemaTestTable1_schema}\n)\nUSING {SchemaTestTable1_format}\nCOMMENT \"Contains schema testing data\";\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_SchemaTestDb\nCOMMENT \"Contains schema testing data\";",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_SchemaTestTable1\n(\n    ph_SchemaTestTable1_schema\n)\nUSING ph_SchemaTestTable1_format\nCOMMENT \"Contains schema testing data\";"
+      ]
+    }
+  },
+  "tests/cluster/transformations/sql/transform.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {},
+    "schemas": {},
+    "sql": "CREATE OR REPLACE TEMPORARY VIEW SimpleSqlTransformerTestResult AS\nSELECT\n    FirstTable.a,\n    FirstTable.b,\n    SecondTable.c\nFROM FirstTable\nLEFT JOIN SecondTable\n    ON FirstTable.a = SecondTable.a\n",
+    "statements": {
+      "ok": [
+        "CREATE OR REPLACE TEMPORARY VIEW SimpleSqlTransformerTestResult AS\nSELECT\n    FirstTable.a,\n    FirstTable.b,\n    SecondTable.c\nFROM FirstTable\nLEFT JOIN SecondTable\n    ON FirstTable.a = SecondTable.a\n"
+      ]
+    }
+  },
+  "tests/cluster/utils/extras/changed_schema.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "MismatchSparkTestTable": "ph_MismatchSparkTestTable",
+      "SparkTestDbMismatch": "ph_SparkTestDbMismatch"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {SparkTestDbMismatch};\n\nCREATE TABLE IF NOT EXISTS {MismatchSparkTestTable}(\na int,\nb int -- Added a new column\n)\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_SparkTestDbMismatch;",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_MismatchSparkTestTable(\na int,\nb int -- Added a new column\n)\n"
+      ]
+    }
+  },
+  "tests/cluster/utils/extras/initial_schema.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "MismatchSparkTestTable": "ph_MismatchSparkTestTable",
+      "SparkTestDbMismatch": "ph_SparkTestDbMismatch"
+    },
+    "schemas": {},
+    "sql": "CREATE DATABASE IF NOT EXISTS {SparkTestDbMismatch};\n\nCREATE TABLE IF NOT EXISTS {MismatchSparkTestTable}(\na int\n)\n",
+    "statements": {
+      "ok": [
+        "CREATE DATABASE IF NOT EXISTS ph_SparkTestDbMismatch;",
+        "\n\nCREATE TABLE IF NOT EXISTS ph_MismatchSparkTestTable(\na int\n)\n"
+      ]
+    }
+  },
+  "tests/local/configurator/sql/test1.sql": {
+    "config": {
+      "ok": {
+        "MyAlias": {
+          "alias": "MySqlTable"
+        },
+        "MyDetailsTable": {
+          "_raw_sql_schema": "\n  {MyAlias_schema},\n  another int\n  -- comment with ;\n",
+          "comment": "Dummy Database 1 details",
+          "format": "delta",
+          "name": "my_db1{ID}.details",
+          "path": "/Volumes/cat/sch/vol/foo/bar/my_db1/details/",
+          "schema": {
+            "sql": "\n  {MyAlias_schema},\n  another int\n  -- comment with ;\n"
+          }
+        },
+        "MySparkDb": {
+          "comment": "Dummy Database 1",
+          "dbproperties": {
+            "property_name": "property_value"
+          },
+          "format": "db",
+          "name": "my_db1{ID}",
+          "path": "/tmp/foo/bar/my_db1/"
+        },
+        "MySqlTable": {
+          "_raw_sql_schema": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n",
+          "cluster_by": [
+            "a",
+            "b"
+          ],
+          "clustered_by": {
+            "buckets": 5,
+            "cols": [
+              "c",
+              "d"
+            ],
+            "sorted_by": [
+              {
+                "name": "a",
+                "ordering": "ASC"
+              },
+              {
+                "name": "b",
+                "ordering": "DESC"
+              }
+            ]
+          },
+          "comment": "Dummy Database 1 table 1",
+          "delete_on_delta_schema_mismatch": true,
+          "format": "delta",
+          "name": "{MySparkDb}.tbl1",
+          "options": {
+            "key1": "val1",
+            "key2": "val2"
+          },
+          "partitioned_by": [
+            "a",
+            "b"
+          ],
+          "path": "/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/",
+          "schema": {
+            "sql": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n"
+          },
+          "tblproperties": {
+            "key1": "val1",
+            "key2": "val2",
+            "my.key.3": "true"
+          }
+        },
+        "MyVolume": {
+          "path": "/Volumes/{CATALOG}/{MySparkDb}/my_volume"
+        },
+        "MyVolumeTable": {
+          "_raw_sql_schema": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n",
+          "delete_on_delta_schema_mismatch": true,
+          "format": "delta",
+          "name": "delta.`{MyVolume_path}/tbl1`",
+          "schema": {
+            "sql": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n"
+          }
+        }
+      }
+    },
+    "replacements": {
+      "CATALOG": "ph_CATALOG",
+      "ID": "ph_ID",
+      "MyAlias_schema": "ph_MyAlias_schema",
+      "MySparkDb": "ph_MySparkDb",
+      "MyVolume_path": "ph_MyVolume_path"
+    },
+    "schemas": {
+      "MySqlTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "c",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "metadata": {},
+              "name": "d",
+              "nullable": true,
+              "type": "timestamp"
+            }
+          ],
+          "type": "struct"
+        }
+      },
+      "MyVolumeTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "c",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "metadata": {},
+              "name": "d",
+              "nullable": true,
+              "type": "timestamp"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MySparkDb\nCREATE DATABASE IF NOT EXISTS my_db1{ID}\nCOMMENT \"Dummy Database 1\"\nLOCATION \"/tmp/foo/bar/my_db1/\"\nWITH DBPROPERTIES (\"property_name\"=\"property_value\");\n\n-- COMMAND ----------\n\n-- spetlr.Configurator key: MyDetailsTable\nCREATE TABLE IF NOT EXISTS my_db1{ID}.details\n(\n  {MyAlias_schema},\n  another int\n  -- comment with ;\n)\nUSING DELTA\nCOMMENT \"Dummy Database 1 details\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/details/\";\n\n-- pure configurator magic in this statement\n-- spetlr.Configurator key: MyAlias\n-- spetlr.Configurator alias: MySqlTable\n;\n\n\n-- SPETLR.CONFIGURATOR key: MySqlTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS {MySparkDb}.tbl1\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\nUSING DELTA\nOPTIONS (key1='val1', key2=\"val2\")\nPARTITIONED BY ( a, b )\nCLUSTER BY ( a, b )\nCLUSTERED BY ( c,d )\n         SORTED BY ( a, b DESC )\n        INTO 5 BUCKETS\nCOMMENT \"Dummy Database 1 table 1\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/\"\nTBLPROPERTIES ( key1='val1', key2='val2', my.key.3=true )\n;\n\n\n-- SPETLR.CONFIGURATOR key: MyVolume\n-- This path property should not be necessary, since it follows from the SQL.\n-- SPETLR.CONFIGURATOR path: /Volumes/{CATALOG}/{MySparkDb}/my_volume\nCREATE VOLUME IF NOT EXISTS {MySparkDb}.my_volume\nCOMMENT \"Dummy Database 1 volume\";\n\n\n-- SPETLR.CONFIGURATOR key: MyVolumeTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS delta.`{MyVolume_path}/tbl1`\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\n;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MySparkDb\nCREATE DATABASE IF NOT EXISTS my_db1ph_ID\nCOMMENT \"Dummy Database 1\"\nLOCATION \"/tmp/foo/bar/my_db1/\"\nWITH DBPROPERTIES (\"property_name\"=\"property_value\");",
+        "\n\n-- spetlr.Configurator key: MyDetailsTable\nCREATE TABLE IF NOT EXISTS my_db1ph_ID.details\n(\n  ph_MyAlias_schema,\n  another int\n  -- comment with ;\n)\nUSING DELTA\nCOMMENT \"Dummy Database 1 details\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/details/\";",
+        "\n\n\n-- SPETLR.CONFIGURATOR key: MySqlTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS ph_MySparkDb.tbl1\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\nUSING DELTA\nOPTIONS (key1='val1', key2=\"val2\")\nPARTITIONED BY ( a, b )\nCLUSTER BY ( a, b )\nCLUSTERED BY ( c,d )\n         SORTED BY ( a, b DESC )\n        INTO 5 BUCKETS\nCOMMENT \"Dummy Database 1 table 1\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/\"\nTBLPROPERTIES ( key1='val1', key2='val2', my.key.3=true )\n;",
+        "\n\n\n-- SPETLR.CONFIGURATOR key: MyVolume\n-- This path property should not be necessary, since it follows from the SQL.\n-- SPETLR.CONFIGURATOR path: /Volumes/ph_CATALOG/ph_MySparkDb/my_volume\nCREATE VOLUME IF NOT EXISTS ph_MySparkDb.my_volume\nCOMMENT \"Dummy Database 1 volume\";",
+        "\n\n\n-- SPETLR.CONFIGURATOR key: MyVolumeTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS delta.`ph_MyVolume_path/tbl1`\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\n;"
+      ]
+    }
+  },
+  "tests/local/configurator/views/view.sql": {
+    "config": {
+      "ok": {
+        "MyViewId": {
+          "_is_view": true,
+          "name": "SomeViewName"
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {},
+    "sql": "-- SPETLR.CONFIGURATOR key: MyViewId\nCREATE OR REPLACE TEMPORARY VIEW IF NOT EXISTS SomeViewName\n--   (today COMMENT 'right now') This construct is not currenly supported.\nCOMMENT 'Better than a clock'\nTBLPROPERTIES ('m.prop'='hello')\nAS SELECT current_date();\n",
+    "statements": {
+      "ok": [
+        "-- SPETLR.CONFIGURATOR key: MyViewId\nCREATE OR REPLACE TEMPORARY VIEW IF NOT EXISTS SomeViewName\n--   (today COMMENT 'right now') This construct is not currenly supported.\nCOMMENT 'Better than a clock'\nTBLPROPERTIES ('m.prop'='hello')\nAS SELECT current_date();"
+      ]
+    }
+  },
+  "tests/local/delta/sql/tables.sql": {
+    "config": {
+      "ok": {
+        "Table1": {
+          "_raw_sql_schema": "\na int\n",
+          "format": "delta",
+          "name": "SomeTable",
+          "schema": {
+            "sql": "\na int\n"
+          }
+        },
+        "Table2": {
+          "_raw_sql_schema": "\na int,\nb string\n",
+          "format": "delta",
+          "name": "AnotherTable",
+          "path": "/Volumes/cat/sch/vol/foo/bar",
+          "schema": {
+            "sql": "\na int,\nb string\n"
+          }
+        },
+        "Table3": {
+          "_raw_sql_schema": "\n  id BIGINT GENERATED ALWAYS AS IDENTITY,\n  a INT,\n  b INT,\n  area INT GENERATED ALWAYS AS (a * b)\n",
+          "format": "delta",
+          "name": "rectangles",
+          "schema": {
+            "sql": "\n  id BIGINT GENERATED ALWAYS AS IDENTITY,\n  a INT,\n  b INT,\n  area INT GENERATED ALWAYS AS (a * b)\n"
+          }
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {
+      "Table1": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "type": "struct"
+        }
+      },
+      "Table2": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "string"
+            }
+          ],
+          "type": "struct"
+        }
+      },
+      "Table3": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "id",
+              "nullable": true,
+              "type": "long"
+            },
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "area",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- SPETLR.CONFIGURATOR key: Table1\nCREATE TABLE IF NOT EXISTS SomeTable(\na int\n)\nUSING DELTA;\n\n-- SPETLR.CONFIGURATOR key: Table2\nCREATE TABLE IF NOT EXISTS AnotherTable(\na int,\nb string\n)\nUSING DELTA\nLOCATION '/Volumes/cat/sch/vol/foo/bar';\n\n-- SPETLR.CONFIGURATOR key: Table3\nCREATE TABLE IF NOT EXISTS rectangles\n(\n  id BIGINT GENERATED ALWAYS AS IDENTITY,\n  a INT,\n  b INT,\n  area INT GENERATED ALWAYS AS (a * b)\n);\n",
+    "statements": {
+      "ok": [
+        "-- SPETLR.CONFIGURATOR key: Table1\nCREATE TABLE IF NOT EXISTS SomeTable(\na int\n)\nUSING DELTA;",
+        "\n\n-- SPETLR.CONFIGURATOR key: Table2\nCREATE TABLE IF NOT EXISTS AnotherTable(\na int,\nb string\n)\nUSING DELTA\nLOCATION '/Volumes/cat/sch/vol/foo/bar';",
+        "\n\n-- SPETLR.CONFIGURATOR key: Table3\nCREATE TABLE IF NOT EXISTS rectangles\n(\n  id BIGINT GENERATED ALWAYS AS IDENTITY,\n  a INT,\n  b INT,\n  area INT GENERATED ALWAYS AS (a * b)\n);"
+      ]
+    }
+  },
+  "tests/local/sql/sql/test1.sql": {
+    "config": {
+      "ok": {
+        "MyAlias": {
+          "alias": "MySqlTable"
+        },
+        "MyDetailsTable": {
+          "_raw_sql_schema": "\n  another int\n  -- comment with ;\n",
+          "comment": "Dummy Database 1 details",
+          "format": "delta",
+          "name": "my_db1.details",
+          "path": "/mnt/foo/bar/my_db1/details/",
+          "schema": {
+            "sql": "\n  another int\n  -- comment with ;\n"
+          }
+        },
+        "MySparkDb": {
+          "comment": "Dummy Database 1",
+          "dbproperties": {
+            "property_name": "property_value"
+          },
+          "format": "db",
+          "name": "my_db1",
+          "path": "/tmp/foo/bar/my_db1/"
+        },
+        "MySqlTable": {
+          "_raw_sql_schema": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n",
+          "cluster_by": [
+            "a",
+            "b"
+          ],
+          "clustered_by": {
+            "buckets": 5,
+            "cols": [
+              "c",
+              "d"
+            ],
+            "sorted_by": [
+              {
+                "name": "a",
+                "ordering": "ASC"
+              },
+              {
+                "name": "b",
+                "ordering": "DESC"
+              }
+            ]
+          },
+          "comment": "Dummy Database 1 table 1",
+          "delete_on_delta_schema_mismatch": true,
+          "format": "delta",
+          "name": "my_db1.tbl1",
+          "options": {
+            "key1": "val1",
+            "key2": "val2"
+          },
+          "partitioned_by": [
+            "a",
+            "b"
+          ],
+          "path": "/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/",
+          "schema": {
+            "sql": "\n  a int,\n  b int,\n  c string,\n  d timestamp\n"
+          },
+          "tblproperties": {
+            "key1": "val1",
+            "key2": "val2"
+          }
+        }
+      }
+    },
+    "replacements": {},
+    "schemas": {
+      "MyDetailsTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "another",
+              "nullable": true,
+              "type": "integer"
+            }
+          ],
+          "type": "struct"
+        }
+      },
+      "MySqlTable": {
+        "ok": {
+          "fields": [
+            {
+              "metadata": {},
+              "name": "a",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "b",
+              "nullable": true,
+              "type": "integer"
+            },
+            {
+              "metadata": {},
+              "name": "c",
+              "nullable": true,
+              "type": "string"
+            },
+            {
+              "metadata": {},
+              "name": "d",
+              "nullable": true,
+              "type": "timestamp"
+            }
+          ],
+          "type": "struct"
+        }
+      }
+    },
+    "sql": "-- spetlr.Configurator key: MySparkDb\nCREATE DATABASE IF NOT EXISTS my_db1\nCOMMENT \"Dummy Database 1\"\nLOCATION \"/tmp/foo/bar/my_db1/\"\nWITH DBPROPERTIES (\"property_name\"=\"property_value\");\n\n-- COMMAND ----------\n\n-- spetlr.Configurator key: MyDetailsTable\nCREATE TABLE IF NOT EXISTS my_db1.details\n(\n  another int\n  -- comment with ;\n)\nUSING DELTA\nCOMMENT \"Dummy Database 1 details\"\nLOCATION \"/mnt/foo/bar/my_db1/details/\";\n\n-- pure configurator magic in this statement\n-- spetlr.Configurator key: MyAlias\n-- spetlr.Configurator alias: MySqlTable\n;\n\n\n-- SPETLR.CONFIGURATOR key: MySqlTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS my_db1.tbl1\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\nUSING DELTA\nOPTIONS (key1='val1', key2=\"val2\")\nPARTITIONED BY ( a, b )\nCLUSTER BY ( a, b )\nCLUSTERED BY ( c,d )\n         SORTED BY ( a, b DESC )\n        INTO 5 BUCKETS\nCOMMENT \"Dummy Database 1 table 1\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/\"\nTBLPROPERTIES ( key1='val1', key2='val2' )\n;\n",
+    "statements": {
+      "ok": [
+        "-- spetlr.Configurator key: MySparkDb\nCREATE DATABASE IF NOT EXISTS my_db1\nCOMMENT \"Dummy Database 1\"\nLOCATION \"/tmp/foo/bar/my_db1/\"\nWITH DBPROPERTIES (\"property_name\"=\"property_value\");",
+        "\n\n-- spetlr.Configurator key: MyDetailsTable\nCREATE TABLE IF NOT EXISTS my_db1.details\n(\n  another int\n  -- comment with ;\n)\nUSING DELTA\nCOMMENT \"Dummy Database 1 details\"\nLOCATION \"/mnt/foo/bar/my_db1/details/\";",
+        "\n\n\n-- SPETLR.CONFIGURATOR key: MySqlTable\n-- spetlr.Configurator delete_on_delta_schema_mismatch: true\nCREATE TABLE IF NOT EXISTS my_db1.tbl1\n(\n  a int,\n  b int,\n  c string,\n  d timestamp\n)\nUSING DELTA\nOPTIONS (key1='val1', key2=\"val2\")\nPARTITIONED BY ( a, b )\nCLUSTER BY ( a, b )\nCLUSTERED BY ( c,d )\n         SORTED BY ( a, b DESC )\n        INTO 5 BUCKETS\nCOMMENT \"Dummy Database 1 table 1\"\nLOCATION \"/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/\"\nTBLPROPERTIES ( key1='val1', key2='val2' )\n;"
+      ]
+    }
+  },
+  "tests/sql/extras/test1.sql": {
+    "config": {
+      "ok": {}
+    },
+    "replacements": {
+      "SqlTestTable1": "ph_SqlTestTable1",
+      "SqlTestTable2": "ph_SqlTestTable2"
+    },
+    "schemas": {},
+    "sql": "CREATE TABLE {SqlTestTable1}\n(\n testcolumn INT NULL\n);\n\n-- COMMAND ----------\n\nCREATE TABLE {SqlTestTable2}\n(\n testcolumn INT NULL\n)\n",
+    "statements": {
+      "ok": [
+        "CREATE TABLE ph_SqlTestTable1\n(\n testcolumn INT NULL\n);",
+        "\n\nCREATE TABLE ph_SqlTestTable2\n(\n testcolumn INT NULL\n)\n"
+      ]
+    }
+  }
+}

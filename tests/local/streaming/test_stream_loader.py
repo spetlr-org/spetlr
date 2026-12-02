@@ -1,7 +1,6 @@
+import unittest
 import warnings
 from unittest.mock import Mock
-
-from spetlrtools.testing import DataframeTestCase
 
 from spetlr.etl.loaders.stream_loader import StreamLoader
 from spetlr.exceptions import (
@@ -11,7 +10,7 @@ from spetlr.exceptions import (
 )
 
 
-class StreamLoaderTests(DataframeTestCase):
+class StreamLoaderTests(unittest.TestCase):
     def test_01_wrong_triggertype(self):
         with self.assertRaises(InvalidStreamTriggerType):
             StreamLoader(

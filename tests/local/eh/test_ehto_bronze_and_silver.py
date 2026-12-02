@@ -1,4 +1,6 @@
 import json
+import unittest
+from datetime import datetime, timezone
 from unittest.mock import Mock, patch
 
 from pyspark.sql.types import (
@@ -9,9 +11,7 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.testing.TestHandle import TestHandle
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.orchestrators import (
     EhToDeltaBronzeOrchestrator,
@@ -21,10 +21,15 @@ from spetlr.orchestrators.ehjson2delta.EhJsonToDeltaExtractor import (
     EhJsonToDeltaExtractor,
 )
 from spetlr.spark import Spark
+from spetlr.testutils import TestHandle
 from spetlr.utils import DataframeCreator
 
 
-class EhtoBronzeAndSilverUnitTests(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class EhtoBronzeAndSilverUnitTests(unittest.TestCase):
     """
     This tests both the bronze and silver eventhub orchestrator.
 
@@ -140,9 +145,11 @@ class EhtoBronzeAndSilverUnitTests(DataframeTestCase):
 
             df_result = dh_silver.upserted
 
-            self.assertDataframeMatches(
-                df_result,
-                ["Id", "EnqueuedTimestamp", "pdate"],
-                expected_silver,
+            df_actual = df_result.select("Id", "EnqueuedTimestamp", "pdate")
+            assertDataFrameEqual(
+                df_actual,
+                df_actual.sparkSession.createDataFrame(
+                    expected_silver, df_actual.schema
+                ),
             )
             p1.assert_called_once()

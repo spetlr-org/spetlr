@@ -1,3 +1,4 @@
+import unittest
 from datetime import datetime, timezone
 
 from pyspark.sql.types import (
@@ -7,8 +8,7 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -21,7 +21,11 @@ from spetlr.testutils import stop_test_streams
 from tests.cluster.values import volumePath
 
 
-class TestSCD2Loader(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class TestSCD2Loader(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         """
@@ -182,7 +186,11 @@ class TestSCD2Loader(DataframeTestCase):
         df_result = dh.read().sort("Id", "TimeCol")
 
         # Assert that the DataFrame from the SCD2 table matches the expected data
-        self.assertDataframeMatches(df_result, expected_data=expected_data)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
         # Additional assertions to verify the integrity and correctness
         # of the SCD2 process. These checks ensure that the 'iscurrent' flag is properly
@@ -416,7 +424,11 @@ class TestSCD2Loader(DataframeTestCase):
         df_result = dh.read().sort("Id", "TimeCol")
 
         # Assert that the DataFrame from the SCD2 table matches the expected data
-        self.assertDataframeMatches(df_result, expected_data=expected_data)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
         # Additional assertions to verify the integrity and correctness
         # of the SCD2 process. These checks ensure that the 'iscurrent' flag is properly
@@ -606,7 +618,11 @@ class TestSCD2Loader(DataframeTestCase):
         df_result = dh_sink.read().sort("Id", "TimeCol")
 
         # Assert that the DataFrame from the SCD2 table matches the expected data
-        self.assertDataframeMatches(df_result, expected_data=expected_data)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
         # Additional assertions to verify the integrity and correctness
         # of the SCD2 process. These checks ensure that the 'iscurrent' flag is properly

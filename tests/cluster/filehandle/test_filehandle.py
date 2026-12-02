@@ -1,8 +1,9 @@
+import unittest
 import uuid
 from typing import List, Tuple
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual, assertSchemaEqual
 
 from spetlr import Configurator
 from spetlr.filehandle import FileHandle
@@ -12,7 +13,7 @@ from spetlr.spark import Spark
 from tests.cluster.values import volumePath
 
 
-class FileHandleTests(DataframeTestCase):
+class FileHandleTests(unittest.TestCase):
     path_unique_id = uuid.uuid4().hex
 
     avro_source_path = volumePath(path_unique_id, "avro_source")
@@ -103,32 +104,48 @@ class FileHandleTests(DataframeTestCase):
 
     def test_02_read_avro_batch_with_schema(self):
         df_result = FileHandle.from_tc("avro_source").read()
-        self.assertEqualSchema(df_result.schema, self.source_schema)
-        self.assertDataframeMatches(
-            df_result, expected_data=[(1, "a", None), (2, "b", None)]
+        assertSchemaEqual(df_result.schema, self.source_schema)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(1, "a", None), (2, "b", None)], df_actual.schema
+            ),
         )
 
     def test_03_read_avro_batch_without_schema(self):
         fh = FileHandle.from_tc("avro_source")
         fh.set_schema(None)
         df_result = fh.read()
-        self.assertEqualSchema(df_result.schema, self.raw_source_schema)
-        self.assertDataframeMatches(
-            df_result, expected_data=[(1, "a", "data1"), (2, "b", "data2")]
+        assertSchemaEqual(df_result.schema, self.raw_source_schema)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(1, "a", "data1"), (2, "b", "data2")], df_actual.schema
+            ),
         )
 
     def test_04_read_json_batch(self):
         df_result = FileHandle.from_tc("json_source").read()
-        self.assertEqualSchema(df_result.schema, self.source_schema)
-        self.assertDataframeMatches(
-            df_result, expected_data=[(1, "a", None), (2, "b", None)]
+        assertSchemaEqual(df_result.schema, self.source_schema)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(1, "a", None), (2, "b", None)], df_actual.schema
+            ),
         )
 
     def test_05_read_parquet_batch(self):
         df_result = FileHandle.from_tc("parquet_source").read()
-        self.assertEqualSchema(df_result.schema, self.source_schema)
-        self.assertDataframeMatches(
-            df_result, expected_data=[(1, "a", None), (2, "b", None)]
+        assertSchemaEqual(df_result.schema, self.source_schema)
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(1, "a", None), (2, "b", None)], df_actual.schema
+            ),
         )
 
     def _add_avro_data_to_source(self, input_data: List[Tuple[int, str, str]]):

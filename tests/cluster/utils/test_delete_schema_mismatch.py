@@ -1,7 +1,7 @@
+import unittest
 import uuid as _uuid
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
 
 from spetlr.configurator import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -10,7 +10,7 @@ from spetlr.utils import DeleteMismatchedSchemas
 from tests.cluster.utils import extras
 
 
-class DeleteSchemaMismatch(DataframeTestCase):
+class DeleteSchemaMismatch(unittest.TestCase):
     """
     Test class for DeleteMismatchedSchemas.
 

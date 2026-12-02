@@ -110,10 +110,11 @@ def debug_configurator():
 In the tests you then use the debug_configurator:
 
 ```python
-from dataplatform.test import debug_configurator
-from spetlrtools.testing import DataframeTestCase
+import unittest
 
-class ExampleTests(DataframeTestCase):
+from dataplatform.test import debug_configurator
+
+class ExampleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         debug_configurator()

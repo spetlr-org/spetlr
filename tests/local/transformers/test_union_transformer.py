@@ -1,11 +1,13 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import UnionTransformer
 from spetlr.spark import Spark
 
 
-class TestUnionTransformer(DataframeTestCase):
+class TestUnionTransformer(unittest.TestCase):
     def test_union_two_dataframes(self):
         input_schema = T.StructType(
             [
@@ -31,9 +33,10 @@ class TestUnionTransformer(DataframeTestCase):
             ("Col1Data_2nd", 42, 13.37, "Col4Data_2nd", "Col5Data_2nd"),
         ]
 
-        self.assertDataframeMatches(
-            df=transformed_df,
-            expected_data=expected_data,
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_union_three_dataframes(self):
@@ -78,7 +81,11 @@ class TestUnionTransformer(DataframeTestCase):
             ),
         ]
 
-        self.assertDataframeMatches(df=transformed_df, expected_data=expected_data)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
     def test_union_dataframes_missing_columns(self):
         input_schema1 = T.StructType(
@@ -123,4 +130,8 @@ class TestUnionTransformer(DataframeTestCase):
             ("Col1Data_2nd", 42, 13.37, "Col4Data_2nd", None),
         ]
 
-        self.assertDataframeMatches(df=transformed_df, expected_data=expected_data)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )

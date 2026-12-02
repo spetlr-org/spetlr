@@ -2,7 +2,7 @@ import unittest
 import uuid
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertSchemaEqual
 
 from spetlr import Configurator
 from spetlr.delta.delta_handle import DeltaHandleInvalidFormat
@@ -10,7 +10,7 @@ from spetlr.filehandle import FileHandle
 from spetlr.schema_manager import SchemaManager
 
 
-class FileHandleTests(DataframeTestCase):
+class FileHandleTests(unittest.TestCase):
     path_unique_id = uuid.uuid4().hex
 
     data_format = "json"
@@ -66,7 +66,7 @@ class FileHandleTests(DataframeTestCase):
         self.assertEqual(handle._data_format, self.data_format)
         self.assertEqual(handle._schema_location, self.schema_location)
         self.assertEqual(handle._options, {**self.options, **self.cloud_files_options})
-        self.assertEqualSchema(handle._schema, self.schema)
+        assertSchemaEqual(handle._schema, self.schema)
 
     def test_02_create_file_handle_from_tc(self):
         handle = FileHandle.from_tc("FileSource")
@@ -75,7 +75,7 @@ class FileHandleTests(DataframeTestCase):
         self.assertEqual(handle._data_format, self.data_format)
         self.assertEqual(handle._schema_location, self.schema_location)
         self.assertEqual(handle._options, self.cloud_files_options)
-        self.assertEqualSchema(handle._schema, self.schema)
+        assertSchemaEqual(handle._schema, self.schema)
 
     def test_03_validate_wrong_format_exception(self):
         with self.assertRaises(DeltaHandleInvalidFormat):

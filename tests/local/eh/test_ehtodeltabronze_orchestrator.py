@@ -1,8 +1,8 @@
+import unittest
 from unittest.mock import Mock, patch
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as f
-from spetlrtools.testing import DataframeTestCase
 
 from spetlr.etl import Transformer
 from spetlr.etl.loaders import SimpleLoader
@@ -16,7 +16,7 @@ from spetlr.orchestrators.ehjson2delta.EhJsonToDeltaExtractor import (
 from spetlr.spark import Spark
 
 
-class EhToDeltaBronzeOrchestratorTests(DataframeTestCase):
+class EhToDeltaBronzeOrchestratorTests(unittest.TestCase):
     def test_01_default(self):
         empty_df = Spark.get().createDataFrame([], schema="Id INTEGER")
         eh_mock = Mock()

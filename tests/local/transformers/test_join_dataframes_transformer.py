@@ -1,5 +1,7 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import JoinDataframesTransformer
 from spetlr.exceptions import (
@@ -9,7 +11,7 @@ from spetlr.exceptions import (
 from spetlr.spark import Spark
 
 
-class TestJoinDataframesTransformer(DataframeTestCase):
+class TestJoinDataframesTransformer(unittest.TestCase):
     def test_data_join_inner(self):
         dataset = {}
 
@@ -68,9 +70,10 @@ class TestJoinDataframesTransformer(DataframeTestCase):
             ),
         ]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_data_join_outer(self):
@@ -199,9 +202,10 @@ class TestJoinDataframesTransformer(DataframeTestCase):
             ("Id4", "Name4", None, None),
         ]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_data_join_right_outer(self):
@@ -324,9 +328,10 @@ class TestJoinDataframesTransformer(DataframeTestCase):
             ),
         ]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_data_join_anti(self):
@@ -375,9 +380,10 @@ class TestJoinDataframesTransformer(DataframeTestCase):
 
         expected_data = [("Id4", "Name4")]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_data_join_MoreThanTwoDataFramesException(self):

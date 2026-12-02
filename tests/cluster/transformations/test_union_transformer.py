@@ -1,13 +1,16 @@
-from spetlrtools.testing import DataframeTestCase, TestHandle
+import unittest
+
+from pyspark.testing import assertSchemaEqual
 
 from spetlr.etl import Orchestrator
 from spetlr.etl.extractors import SimpleExtractor
 from spetlr.etl.loaders import SimpleLoader
 from spetlr.etl.transformers import UnionTransformer
 from spetlr.spark import Spark
+from spetlr.testutils import TestHandle
 
 
-class MergeDfIntoTargetTest(DataframeTestCase):
+class MergeDfIntoTargetTest(unittest.TestCase):
     def test_01_union(self):
         schema = "i integer, s string"
 
@@ -23,4 +26,4 @@ class MergeDfIntoTargetTest(DataframeTestCase):
         o.load_into(SimpleLoader(th3))
         o.execute()
 
-        self.assertEqualSchema(th1.provides.schema, th3.overwritten.schema)
+        assertSchemaEqual(th1.provides.schema, th3.overwritten.schema)

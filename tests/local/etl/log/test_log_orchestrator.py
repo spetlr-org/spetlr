@@ -1,15 +1,15 @@
 import unittest
 
 from pyspark.sql.types import IntegerType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase, TestHandle
 
 from spetlr.etl.extractors import SimpleExtractor
 from spetlr.etl.log import LogOrchestrator
 from spetlr.etl.log.log_transformers import CountLogTransformer, NullLogTransformer
+from spetlr.testutils import TestHandle
 from spetlr.utils import DataframeCreator
 
 
-class TestLogTransformer(DataframeTestCase):
+class TestLogTransformer(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         schema = StructType(

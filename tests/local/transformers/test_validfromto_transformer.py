@@ -1,3 +1,6 @@
+import unittest
+from datetime import datetime, timezone
+
 import pyspark.sql.functions as f
 from pyspark.sql.types import (
     IntegerType,
@@ -6,14 +9,17 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers.validfromto_transformer import ValidFromToTransformer
 from spetlr.spark import Spark
 
 
-class ValidFromToTransformerTest(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class ValidFromToTransformerTest(unittest.TestCase):
     def test_01(self):
         max_time = dt_utc(2262, 4, 11)
         data = [
@@ -105,8 +111,8 @@ class ValidFromToTransformerTest(DataframeTestCase):
             .orderBy(f.col("ValidFrom").asc(), f.col("ValidTo").asc())
         )
 
-        self.assertDataframeMatches(
-            df2,
-            None,
-            expected_data=expected_data,
+        df_actual = df2
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )

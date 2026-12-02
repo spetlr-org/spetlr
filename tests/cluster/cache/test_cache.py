@@ -1,13 +1,17 @@
 import unittest
+from datetime import datetime, timezone
 
 from pyspark.sql import functions as f
 from pyspark.sql.dataframe import DataFrame
-from spetlrtools.time import dt_utc
 
 from spetlr import Configurator
 from spetlr.cache import CachedLoader, CachedLoaderParameters
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.spark import Spark
+
+
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
 
 
 class ChildCacher(CachedLoader):

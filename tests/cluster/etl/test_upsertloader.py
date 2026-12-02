@@ -1,7 +1,7 @@
 import unittest
 from typing import List
 
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -14,7 +14,7 @@ from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 @unittest.skip(
     "UpsertLoader is deprecated - skipping tests...",
 )
-class UpsertLoaderTests(DataframeTestCase):
+class UpsertLoaderTests(unittest.TestCase):
     target_id = "UpsertLoaderDummy"
 
     join_cols = ["col1", "col2"]
@@ -62,7 +62,11 @@ class UpsertLoaderTests(DataframeTestCase):
         )
 
         loader.save(df_source)
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data1)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data1, df_actual.schema),
+        )
 
     def test_02_can_perform_incremental_append(self):
         """The target table is already filled from before."""
@@ -77,8 +81,12 @@ class UpsertLoaderTests(DataframeTestCase):
 
         loader.save(df_source)
 
-        self.assertDataframeMatches(
-            self.target_dh_dummy.read(), None, self.data1 + self.data2
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.data1 + self.data2, df_actual.schema
+            ),
         )
 
     def test_03_can_perform_merge(self):
@@ -94,4 +102,8 @@ class UpsertLoaderTests(DataframeTestCase):
 
         loader.save(df_source)
 
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data4)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data4, df_actual.schema),
+        )

@@ -1,9 +1,3 @@
-spetlr-tools>=0.1.66
 pytest
 freezegun
 setuptools
-# Keep the numpy that ships with Databricks Runtime 16.4. spetlr-tools depends on
-# the published spetlr, which still pulls in timezonefinder 9 and with it numpy 2,
-# which breaks the runtime's pandas. Remove once a spetlr release without
-# timezonefinder is on PyPI. Must stay last, so it is installed last.
-numpy<2

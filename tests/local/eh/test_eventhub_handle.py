@@ -1,5 +1,6 @@
 import json
-from datetime import timezone
+import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from pyspark.sql.types import (
@@ -13,8 +14,6 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
 
 from spetlr import Configurator
 from spetlr.eh.eventhub_handle import EventhubHandle
@@ -27,7 +26,11 @@ from spetlr.schema_manager import SchemaManager
 from spetlr.spark import Spark
 
 
-class KafkaEventhubHandleTest(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class KafkaEventhubHandleTest(unittest.TestCase):
 
     _kafka_schema_cols = [
         "key",

@@ -1,5 +1,7 @@
+import unittest
+
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers.data_change_capture_transformer import (
     DataChangeCaptureTransformer,
@@ -7,7 +9,7 @@ from spetlr.etl.transformers.data_change_capture_transformer import (
 from spetlr.spark import Spark
 
 
-class CaptureHistoryTransformerTest(DataframeTestCase):
+class CaptureHistoryTransformerTest(unittest.TestCase):
     def setUp(self):
         self.transformer = DataChangeCaptureTransformer("id")
         self.schema = StructType(
@@ -62,8 +64,10 @@ class CaptureHistoryTransformerTest(DataframeTestCase):
 
         result_df = self.transformer.process_many(dataset_group)
 
-        self.assertDataframeMatches(
-            df=result_df, columns=self.columns, expected_data=self.expected1
+        df_actual = result_df.select(*self.columns)
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.expected1, df_actual.schema),
         )
 
     def test_02_capture_new_and_modified_rows(self):
@@ -76,8 +80,10 @@ class CaptureHistoryTransformerTest(DataframeTestCase):
 
         result_df = self.transformer.process_many(dataset_group)
 
-        self.assertDataframeMatches(
-            df=result_df, columns=self.columns, expected_data=self.expected2
+        df_actual = result_df.select(*self.columns)
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.expected2, df_actual.schema),
         )
 
     def test_03_capture_new_and_modified_rows_ignore_existing(self):
@@ -90,8 +96,10 @@ class CaptureHistoryTransformerTest(DataframeTestCase):
 
         result_df = self.transformer.process_many(dataset_group)
 
-        self.assertDataframeMatches(
-            df=result_df, columns=self.columns, expected_data=self.expected3
+        df_actual = result_df.select(*self.columns)
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.expected3, df_actual.schema),
         )
 
     def test_04_no_changes(self):
@@ -104,8 +112,10 @@ class CaptureHistoryTransformerTest(DataframeTestCase):
 
         result_df = self.transformer.process_many(dataset_group)
 
-        self.assertDataframeMatches(
-            df=result_df, columns=self.columns, expected_data=self.expected4
+        df_actual = result_df.select(*self.columns)
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.expected4, df_actual.schema),
         )
 
     def test_05_exclude_colc(self):
@@ -120,6 +130,8 @@ class CaptureHistoryTransformerTest(DataframeTestCase):
             primary_key="id", cols_to_exclude=["age"]
         ).process_many(dataset_group)
 
-        self.assertDataframeMatches(
-            df=result_df, columns=self.columns, expected_data=self.expected5
+        df_actual = result_df.select(*self.columns)
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.expected5, df_actual.schema),
         )

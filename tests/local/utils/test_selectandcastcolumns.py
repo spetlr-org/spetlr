@@ -1,14 +1,14 @@
 import unittest
+from datetime import datetime, timezone
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual, assertSchemaEqual
 
 from spetlr.spark import Spark
 from spetlr.utils import SelectAndCastColumns
 
 
-class TestSelectAndCastColumns(DataframeTestCase):
+class TestSelectAndCastColumns(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         if Spark._spark is None:
@@ -48,8 +48,12 @@ class TestSelectAndCastColumns(DataframeTestCase):
             )
         ]
 
-        self.assertEqualSchema(transformed_df.schema, transformer_schema)
-        self.assertDataframeMatches(transformed_df, None, expectedData)
+        assertSchemaEqual(transformed_df.schema, transformer_schema)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
     def test_select_transformer_with_case_insensitive_matching(self):
         inputSchema = T.StructType(
@@ -86,11 +90,15 @@ class TestSelectAndCastColumns(DataframeTestCase):
             )
         ]
 
-        self.assertEqualSchema(transformed_df.schema, transformer_schema)
-        self.assertDataframeMatches(transformed_df, None, expectedData)
+        assertSchemaEqual(transformed_df.schema, transformer_schema)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
     def test_cast_transformer_valid_type_cast(self):
-        datetime_to_use = dt_utc()
+        datetime_to_use = datetime.now(timezone.utc)
 
         inputSchema = T.StructType(
             [
@@ -156,8 +164,12 @@ class TestSelectAndCastColumns(DataframeTestCase):
             )
         ]
 
-        self.assertEqualSchema(transformed_df.schema, transformer_schema)
-        self.assertDataframeMatches(transformed_df, None, expectedData)
+        assertSchemaEqual(transformed_df.schema, transformer_schema)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
     def test_cast_transformer_invalid_type_cast(self):
         inputSchema = T.StructType(
@@ -180,8 +192,12 @@ class TestSelectAndCastColumns(DataframeTestCase):
 
         expectedData = [(None,)]
 
-        self.assertEqualSchema(transformed_df.schema, transformer_schema)
-        self.assertDataframeMatches(transformed_df, None, expectedData)
+        assertSchemaEqual(transformed_df.schema, transformer_schema)
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
 
 if __name__ == "__main__":

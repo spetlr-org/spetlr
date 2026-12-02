@@ -1,4 +1,4 @@
-from spetlrtools.testing import DataframeTestCase
+import unittest
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -7,7 +7,7 @@ from spetlr.testutils.stop_test_streams import stop_test_streams
 from tests.cluster.values import volumePath
 
 
-class TestStopTestStreamsOnCluster(DataframeTestCase):
+class TestStopTestStreamsOnCluster(unittest.TestCase):
     """
     Tests if a test stream is stopped.
 

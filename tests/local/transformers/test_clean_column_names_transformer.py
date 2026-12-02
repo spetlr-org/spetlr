@@ -1,12 +1,14 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual, assertSchemaEqual
 
 from spetlr.etl.transformers import CleanColumnNamesTransformer
 from spetlr.exceptions import AmbiguousColumnsAfterCleaning
 from spetlr.spark import Spark
 
 
-class TestCleanColumnNamesTransformer(DataframeTestCase):
+class TestCleanColumnNamesTransformer(unittest.TestCase):
     """
     Testing the CleanColumnNamesTransformer.
     """
@@ -66,8 +68,12 @@ class TestCleanColumnNamesTransformer(DataframeTestCase):
         df_expected = Spark.get().createDataFrame(expected_data, expected_schema)
 
         # Performing the Equality test
-        self.assertEqualSchema(df_transformed.schema, df_expected.schema)
-        self.assertDataframeMatches(df=df_transformed, expected_data=expected_data)
+        assertSchemaEqual(df_transformed.schema, df_expected.schema)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
     def test_02_clean_column_names_transformer_exclude_one_column(self):
         # Creating an input dataframe using the specified schema
@@ -106,8 +112,12 @@ class TestCleanColumnNamesTransformer(DataframeTestCase):
         df_expected = Spark.get().createDataFrame(expected_data, expected_schema)
 
         # Performing the Equality test
-        self.assertEqualSchema(df_transformed.schema, df_expected.schema)
-        self.assertDataframeMatches(df=df_transformed, expected_data=expected_data)
+        assertSchemaEqual(df_transformed.schema, df_expected.schema)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
     def test_03_clean_column_names_transformer_exclude_multiple_columns(self):
         # Creating an input dataframe using the specified schema
@@ -146,8 +156,12 @@ class TestCleanColumnNamesTransformer(DataframeTestCase):
         df_expected = Spark.get().createDataFrame(expected_data, expected_schema)
 
         # Performing the Equality test
-        self.assertEqualSchema(df_transformed.schema, df_expected.schema)
-        self.assertDataframeMatches(df=df_transformed, expected_data=expected_data)
+        assertSchemaEqual(df_transformed.schema, df_expected.schema)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )
 
     def test_04_ambiguous_columns(self):
         input_schema = T.StructType(

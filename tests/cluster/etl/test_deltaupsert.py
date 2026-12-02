@@ -1,6 +1,7 @@
+import unittest
 from typing import List
 
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -9,7 +10,7 @@ from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 
 
-class DeltaUpsertTests(DataframeTestCase):
+class DeltaUpsertTests(unittest.TestCase):
     target_id = "UpsertLoaderDummy"
 
     join_cols = ["col1", "col2"]
@@ -61,7 +62,11 @@ class DeltaUpsertTests(DataframeTestCase):
 
         self.target_dh_dummy.upsert(df_source, join_cols=self.join_cols)
 
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data1)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data1, df_actual.schema),
+        )
 
     def test_02_can_perform_overwrite_over_existing(self):
         """The target table is already filled from before.
@@ -78,7 +83,11 @@ class DeltaUpsertTests(DataframeTestCase):
             df_source,
         )
 
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data2)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data2, df_actual.schema),
+        )
 
     def test_03_can_perform_incremental_append(self):
         """The target table is already filled from before."""
@@ -91,8 +100,12 @@ class DeltaUpsertTests(DataframeTestCase):
 
         self.target_dh_dummy.upsert(df_source, join_cols=self.join_cols)
 
-        self.assertDataframeMatches(
-            self.target_dh_dummy.read(), None, self.data2 + self.data3
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.data2 + self.data3, df_actual.schema
+            ),
         )
 
     def test_04_can_perform_merge(self):
@@ -106,4 +119,8 @@ class DeltaUpsertTests(DataframeTestCase):
 
         self.target_dh_dummy.upsert(df_source, join_cols=self.join_cols)
 
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data5)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data5, df_actual.schema),
+        )

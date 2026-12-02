@@ -1,7 +1,7 @@
 import unittest
 from typing import List, Tuple
 
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -20,7 +20,7 @@ from tests.cluster.values import volumePath
     Spark.version() >= Spark.DATABRICKS_RUNTIME_10_4,
     f"UpsertLoader for streaming not available for Spark version {Spark.version()}",
 )
-class UpsertLoaderTestsDeltaStream(DataframeTestCase):
+class UpsertLoaderTestsDeltaStream(unittest.TestCase):
     target_dh: DeltaHandle
     target_id = "UpsertLoaderStreamingTarget"
     source_id = "UpsertLoaderStreamingSource"
@@ -77,7 +77,11 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(self.target_dh.read(), None, self.data1)
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data1, df_actual.schema),
+        )
 
     def test_02_can_perform_incremental_append(self):
         """The target table is already filled from before.
@@ -91,8 +95,12 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(
-            self.target_dh.read(), None, self.data1 + self.data2
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.data1 + self.data2, df_actual.schema
+            ),
         )
 
     def test_03_can_perform_merge(self):
@@ -106,7 +114,11 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(self.target_dh.read(), None, self.data4)
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data4, df_actual.schema),
+        )
 
     def _create_test_source_data(
         self, tableid: str = None, data: List[Tuple[int, int, str]] = None

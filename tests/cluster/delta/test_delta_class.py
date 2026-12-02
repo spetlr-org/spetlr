@@ -1,5 +1,7 @@
+import unittest
+
 from pyspark.sql.utils import AnalysisException
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertSchemaEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -13,7 +15,7 @@ from spetlr.spark import Spark
 from .extras.schemas import test_schema
 
 
-class DeltaTests(DataframeTestCase):
+class DeltaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         c = Configurator()
@@ -216,7 +218,7 @@ class DeltaTests(DataframeTestCase):
         # test instantiation without error
         dh = DeltaHandle.from_tc("MyTblWithSchema")
 
-        self.assertEqualSchema(test_schema, dh.get_schema())
+        assertSchemaEqual(test_schema, dh.get_schema())
 
     def test_12_set_schema(self):
         # test instantiation without error

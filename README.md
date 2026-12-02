@@ -6,6 +6,10 @@ Visit SPETLR official webpage: [https://spetlr.com/](https://spetlr.com/)
 
 # NEWS
 
+- Breaking: `EventHubStream`, `EventHubJsonPublisher`, `EventhubStreamConnectionStringEncrypt`
+  and the `spetlr.extractors` package (`EventhubStreamExtractor`) are removed.
+  They needed the `azure-eventhubs-spark` connector, which does not exist for Scala 2.13.
+  Use the Kafka connector that ships with Databricks, e.g. through `EventhubHandle`.
 - Cluster test submission with spetlr-tools
 - Upgrade to Python 3.12
 - The spetlr library (probably except SQL connection with ODBC) still supports older LTS versions between 9.1 and 13.3, but only 16.4 is tested.

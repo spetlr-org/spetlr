@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import create_autospec
 
 from pyspark.sql.types import IntegerType, StructField, StructType
-from spetlrtools.testing.DataframeTestCase import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.functions import get_unique_tempview_name
 from spetlr.spark import Spark
@@ -12,7 +12,7 @@ from spetlr.sql.sql_handle import SqlHandleInvalidName
 from spetlr.sql.SqlBaseServer import SqlBaseServer
 
 
-class SqlHandleTests(DataframeTestCase):
+class SqlHandleTests(unittest.TestCase):
     sql_server_mock = None
     table_handle = None
     test_table_name = get_unique_tempview_name()
@@ -58,7 +58,11 @@ class SqlHandleTests(DataframeTestCase):
         self.sql_server_mock.read_table_by_name.return_value = self.test_df
 
         df_return = self.table_handle.read()
-        self.assertDataframeMatches(df=df_return, expected_data=self.test_df_data)
+        df_actual = df_return
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
+        )
 
         self.assertEqual(self.sql_server_mock.read_table_by_name.call_count, 1)
         args = self.sql_server_mock.read_table_by_name.call_args[1]
@@ -70,8 +74,10 @@ class SqlHandleTests(DataframeTestCase):
         self.assertEqual(self.sql_server_mock.write_table_by_name.call_count, 1)
         args = self.sql_server_mock.write_table_by_name.call_args[1]
 
-        self.assertDataframeMatches(
-            df=args["df_source"], expected_data=self.test_df_data
+        df_actual = args["df_source"]
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
         )
         self.assertEqual(args["table_name"], self.test_table_name)
         self.assertFalse(args["append"])
@@ -82,8 +88,10 @@ class SqlHandleTests(DataframeTestCase):
         self.assertEqual(self.sql_server_mock.write_table_by_name.call_count, 1)
         args = self.sql_server_mock.write_table_by_name.call_args[1]
 
-        self.assertDataframeMatches(
-            df=args["df_source"], expected_data=self.test_df_data
+        df_actual = args["df_source"]
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
         )
         self.assertEqual(args["table_name"], self.test_table_name)
         self.assertTrue(args["append"])
@@ -94,8 +102,10 @@ class SqlHandleTests(DataframeTestCase):
         self.assertEqual(self.sql_server_mock.write_table_by_name.call_count, 1)
         args = self.sql_server_mock.write_table_by_name.call_args[1]
 
-        self.assertDataframeMatches(
-            df=args["df_source"], expected_data=self.test_df_data
+        df_actual = args["df_source"]
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
         )
         self.assertEqual(args["table_name"], self.test_table_name)
         self.assertFalse(args["append"])
@@ -106,8 +116,10 @@ class SqlHandleTests(DataframeTestCase):
         self.assertEqual(self.sql_server_mock.write_table_by_name.call_count, 1)
         args = self.sql_server_mock.write_table_by_name.call_args[1]
 
-        self.assertDataframeMatches(
-            df=args["df_source"], expected_data=self.test_df_data
+        df_actual = args["df_source"]
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
         )
         self.assertEqual(args["table_name"], self.test_table_name)
         self.assertTrue(args["append"])
@@ -118,8 +130,10 @@ class SqlHandleTests(DataframeTestCase):
         self.assertEqual(self.sql_server_mock.upsert_to_table_by_name.call_count, 1)
         args = self.sql_server_mock.upsert_to_table_by_name.call_args[1]
 
-        self.assertDataframeMatches(
-            df=args["df_source"], expected_data=self.test_df_data
+        df_actual = args["df_source"]
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.test_df_data, df_actual.schema),
         )
         self.assertEqual(args["table_name"], self.test_table_name)
         self.assertEqual(args["join_cols"], self.test_join_cols)

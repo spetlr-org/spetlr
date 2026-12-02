@@ -1,8 +1,9 @@
+import unittest
 from datetime import datetime
 from typing import List
 from unittest.mock import create_autospec
 
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -15,7 +16,7 @@ from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
 
 
-class DeleteDataLoaderDeltaTests(DataframeTestCase):
+class DeleteDataLoaderDeltaTests(unittest.TestCase):
     target_id = "DeleteDataLoaderDummy"
 
     input_data = [
@@ -92,7 +93,11 @@ class DeleteDataLoaderDeltaTests(DataframeTestCase):
         )
 
         loader.save(None)
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data1)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data1, df_actual.schema),
+        )
 
     def test_02_can_delete_float_gt(self):
         loader = DeleteDataLoader(
@@ -103,7 +108,11 @@ class DeleteDataLoaderDeltaTests(DataframeTestCase):
         )
 
         loader.save(None)
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data2)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data2, df_actual.schema),
+        )
 
     def test_03_can_delete_string_eq(self):
         loader = DeleteDataLoader(
@@ -114,7 +123,11 @@ class DeleteDataLoaderDeltaTests(DataframeTestCase):
         )
 
         loader.save(None)
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data3)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data3, df_actual.schema),
+        )
 
     def test_04_can_delete_timestamp(self):
         loader = DeleteDataLoader(
@@ -125,7 +138,11 @@ class DeleteDataLoaderDeltaTests(DataframeTestCase):
         )
 
         loader.save(None)
-        self.assertDataframeMatches(self.target_dh_dummy.read(), None, self.data4)
+        df_actual = self.target_dh_dummy.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data4, df_actual.schema),
+        )
 
     def test_05_can_use_sqlhandle(self):
         loader = DeleteDataLoader(

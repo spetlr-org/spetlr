@@ -1,3 +1,5 @@
+import unittest
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from pyspark.sql import DataFrame
@@ -10,8 +12,7 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.etl.loaders import SimpleLoader
@@ -22,7 +23,11 @@ from spetlr.utils import DataframeCreator
 from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 
 
-class SimpleSqlServerETLTests(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class SimpleSqlServerETLTests(unittest.TestCase):
     tc = None
     sql_server = None
     table_name = "dbo.Test1" + get_unique_tempview_name()
@@ -107,10 +112,13 @@ class SimpleSqlServerETLTests(DataframeTestCase):
         df_with_data = self.sql_server.read_table(self.table_id)
 
         # Test that the datarow can be read
-        self.assertDataframeMatches(
-            df_with_data,
-            None,
-            [(123, Decimal("1001.322"), "Hello", dt_utc(2021, 1, 1, 14, 45, 22))],
+        df_actual = df_with_data
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(123, Decimal("1001.322"), "Hello", dt_utc(2021, 1, 1, 14, 45, 22))],
+                df_actual.schema,
+            ),
         )
 
     def create_test_table(self):

@@ -1,11 +1,13 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import CountryToAlphaCodeTransformer
 from spetlr.spark import Spark
 
 
-class CountryToAlphaCodeTransformerTest(DataframeTestCase):
+class CountryToAlphaCodeTransformerTest(unittest.TestCase):
     def test_country_to_alpha_code_transformer(self):
         inputSchema = T.StructType(
             [
@@ -26,7 +28,11 @@ class CountryToAlphaCodeTransformerTest(DataframeTestCase):
             df_input
         )
 
-        self.assertDataframeMatches(df_transformed, None, expectedData)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
     def test_country_to_alpha_code_transformer_new_col(self):
         inputSchema = T.StructType(
@@ -57,7 +63,11 @@ class CountryToAlphaCodeTransformerTest(DataframeTestCase):
             col_name="countryCol", output_col_name="alphaCodeCol"
         ).process(df_input)
 
-        self.assertDataframeMatches(df_transformed, None, expectedData)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )
 
     def test_country_to_alpha_code_transformer_failure(self):
         inputSchema = T.StructType(
@@ -80,4 +90,8 @@ class CountryToAlphaCodeTransformerTest(DataframeTestCase):
             df_input
         )
 
-        self.assertDataframeMatches(df_transformed, None, expectedData)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )

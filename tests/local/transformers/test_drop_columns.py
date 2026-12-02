@@ -1,11 +1,13 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import DropColumnsTransformer
 from spetlr.spark import Spark
 
 
-class TestDropColumnsTransformer(DataframeTestCase):
+class TestDropColumnsTransformer(unittest.TestCase):
     def test_drop_columns_transformer(self):
         inputSchema = T.StructType(
             [
@@ -32,4 +34,8 @@ class TestDropColumnsTransformer(DataframeTestCase):
         df_transformed = DropColumnsTransformer(columnList=["text1", "text2"]).process(
             df_input
         )
-        self.assertDataframeMatches(df_transformed, None, expectedData)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
+        )

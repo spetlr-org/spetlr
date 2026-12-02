@@ -1,13 +1,17 @@
 import unittest
+from datetime import datetime, timezone
 
 from pyspark.sql import functions as f
 from pyspark.sql.dataframe import DataFrame
-from spetlrtools.time import dt_utc
 
 from spetlr import Configurator
 from spetlr.cache import CachedLoader, CachedLoaderParameters
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.spark import Spark
+
+
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
 
 
 class ChildCacher(CachedLoader):
@@ -110,7 +114,7 @@ class CachedLoaderTests(unittest.TestCase):
         tc.clear_all_configurations()
         tc.set_debug()
 
-        tc.register("TestDb", dict(name="test{ID}", path="/tmp/test{ID}.db"))
+        tc.register("TestDb", dict(name="test{ID}"))
         tc.register(
             "CachedTest",
             dict(name="test{ID}.cachedloader_cache"),
@@ -121,8 +125,7 @@ class CachedLoaderTests(unittest.TestCase):
         )
         DbHandle.from_tc("TestDb").create()
         spark = Spark.get()
-        spark.sql(
-            """
+        spark.sql("""
             CREATE TABLE IF NOT EXISTS {CachedTest_name}
             (
                 a STRING,
@@ -134,13 +137,9 @@ class CachedLoaderTests(unittest.TestCase):
             )
             USING DELTA
             COMMENT "Caching Test"
-        """.format(
-                **tc.get_all_details()
-            )
-        )
+        """.format(**tc.get_all_details()))
 
-        spark.sql(
-            """
+        spark.sql("""
             CREATE TABLE IF NOT EXISTS {CachedTestTarget_name}
             (
                 a STRING,
@@ -149,10 +148,7 @@ class CachedLoaderTests(unittest.TestCase):
             )
             USING DELTA
             COMMENT "Caching target"
-        """.format(
-                **tc.get_all_details()
-            )
-        )
+        """.format(**tc.get_all_details()))
 
         cls.params = CachedLoaderParameters(
             cache_table_name=tc.table_name("CachedTest"),

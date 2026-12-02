@@ -1,7 +1,8 @@
+import unittest
 from textwrap import dedent
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertSchemaEqual
 
 from spetlr.configurator import Configurator
 from spetlr.delta import DeltaHandle
@@ -12,7 +13,7 @@ from . import extras
 from .SparkExecutor import SparkSqlExecutor
 
 
-class TestSchemaManager(DataframeTestCase):
+class TestSchemaManager(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         c = Configurator()
@@ -31,7 +32,7 @@ class TestSchemaManager(DataframeTestCase):
             ]
         )
 
-        self.assertEqualSchema(schema, expected_schema)
+        assertSchemaEqual(schema, expected_schema)
 
     def test_get_schema_as_string(self):
         schema = SchemaManager().get_schema_as_string(
@@ -60,8 +61,7 @@ class TestSchemaManager(DataframeTestCase):
     def test_get_all_spark_sql_schemas(self):
         schemas_dict = SchemaManager().get_all_spark_sql_schemas()
 
-        test_schema1_str = dedent(
-            """\
+        test_schema1_str = dedent("""\
             a int,
               b int COMMENT "really? is that it?",
               c string,
@@ -69,17 +69,14 @@ class TestSchemaManager(DataframeTestCase):
               d timestamp,
               m map<int,string>,
               p decimal(10,3),
-              final string"""
-        )
-        test_schema2_str = dedent(
-            """\
+              final string""")
+        test_schema2_str = dedent("""\
             a int,
               c string,
               d timestamp,
               m map<int,string>,
               p decimal(10,3),
-              final string"""
-        )
+              final string""")
         expected_schemas = {
             "python_test_schema": test_schema1_str,
             "python_test_schema2": test_schema2_str,
@@ -106,7 +103,7 @@ class TestSchemaManager(DataframeTestCase):
 
         transformed_schema = get_schema(transformed_str)
         self.maxDiff = None
-        self.assertEqualSchema(schema, transformed_schema)
+        assertSchemaEqual(schema, transformed_schema)
 
     def test_sql_executor_schema(self):
         SparkSqlExecutor().execute_sql_file("*")
@@ -114,6 +111,6 @@ class TestSchemaManager(DataframeTestCase):
         test_df = DeltaHandle.from_tc("SchemaTestTable1").read()
 
         self.maxDiff = None
-        self.assertEqualSchema(
+        assertSchemaEqual(
             SchemaManager().get_schema("python_test_schema2"), test_df.schema
         )

@@ -1,8 +1,7 @@
-from spetlrtools.testing import TestHandle
-
 from spetlr.etl import Orchestrator
 from spetlr.etl.extractors import SimpleExtractor
 from spetlr.spark import Spark
+from spetlr.testutils import TestHandle
 
 
 def ETLTransformerTester(trans) -> Orchestrator:

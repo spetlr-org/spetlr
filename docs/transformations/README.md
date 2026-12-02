@@ -257,6 +257,11 @@ Notice, the oldest duplicates are dropped.
 
 ## TimeZoneTransformer
 
+**Deprecated:** spetlr no longer installs `timezonefinder`. Its version 9 requires
+numpy 2, which breaks the pandas that ships with Databricks Runtime 16.4.
+To keep using this transformer, install a compatible version yourself,
+e.g. `timezonefinder<9` on Databricks Runtime 16.4.
+
 This transformation uses latitude and longitude values to determine the timezone
 of a specific location. The example below shows how to apply the transformer
 of an input DataFrame to get a column with timezones. Notice, when either the

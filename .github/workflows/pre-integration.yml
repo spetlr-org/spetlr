@@ -8,6 +8,13 @@ on:
       - synchronize
       - reopened
 
+# A newer push to the same PR cancels older runs,
+# including integration tests still waiting for environment approval.
+# The integration test destroys its Azure resources even when cancelled.
+concurrency:
+  group: pre-integration-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   unit_test:
     runs-on: ubuntu-latest
@@ -112,17 +119,49 @@ jobs:
 
           pip install spetlr-tools
 
+          # Deliver the cluster logs to the test volume,
+          # so the diagnostics step can print them if the run fails.
+          # Also start the cluster in the test catalog, without waiting for
+          # the workspace default catalog setting to take effect.
+          $cluster = Get-Content .github/submit/cluster.json | ConvertFrom-Json
+          $cluster.spark_conf | Add-Member -NotePropertyName "spark.databricks.sql.initial.catalog.name" -NotePropertyValue $resourceName
+          $cluster | Add-Member -NotePropertyName cluster_log_conf -NotePropertyValue @{
+            volumes = @{ destination = "/Volumes/$resourceName/volumes/tests/cluster-logs" }
+          }
+          $clusterFile = Join-Path $env:RUNNER_TEMP "cluster.json"
+          $cluster | ConvertTo-Json -Depth 10 | Set-Content $clusterFile
+
+          # The generated main.py runs pytest with -x. --maxfail overrides it,
+          # so one run reports all failing tests instead of only the first.
           spetlr-test-job submit `
                   --tests tests/ `
-                  --cluster-file .github/submit/cluster.json `
+                  --cluster-file $clusterFile `
                   --requirements-file requirements_test.txt `
                   --sparklibs-file .github/submit/sparklibs.json `
                   --out-json test.json `
-                  --pytest-args="-vv" `
+                  --pytest-args="-vv --maxfail=1000" `
                   --task tests/cluster `
                   --upload-to workspace
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          spetlr-test-job fetch --runid-json test.json
+          # A new workspace sometimes still rejects OAuth logins
+          # after the first successful one, so retry on that error.
+          for ($attempt = 1; $attempt -le 10; $attempt++) {
+            spetlr-test-job fetch --runid-json test.json 2>&1 | Tee-Object -Variable fetchOutput
+            $fetchExitCode = $LASTEXITCODE
+            if ($fetchExitCode -eq 0) { exit 0 }
+            if (-not ($fetchOutput -match "is inaccessible")) { exit $fetchExitCode }
+            Write-Host "The workspace rejected the login, retrying in 30 seconds"
+            Start-Sleep -Seconds 30
+          }
+          exit $fetchExitCode
+
+      - name: Collect Databricks diagnostics
+        if: failure()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          . .github/submit/diagnostics.ps1 -uniqueRunId "${{ github.run_id }}${{ github.run_attempt }}"
 
       - name: Destroy Azure resources
         if: always()

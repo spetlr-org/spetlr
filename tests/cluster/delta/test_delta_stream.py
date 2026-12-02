@@ -11,6 +11,7 @@ from spetlr.etl.loaders import SimpleLoader
 from spetlr.etl.loaders.stream_loader import StreamLoader
 from spetlr.spark import Spark
 from spetlr.testutils.stop_test_streams import stop_test_streams
+from tests.cluster.values import volumePath
 
 
 class DeltaStreamTests(unittest.TestCase):
@@ -34,12 +35,12 @@ class DeltaStreamTests(unittest.TestCase):
             {
                 "name": "TestDb{ID}.TestTbl",
                 "format": "delta",
-                "checkpoint_path": "/tmp/stream{ID}/_checkpoint_path_tbl",
+                "checkpoint_path": volumePath("stream{ID}", "_checkpoint_path_tbl"),
                 "query_name": "testquerytbl{ID}",
             },
         )
 
-        mirror_cp_path = "/tmp/stream{ID}/_checkpoint_path_tblmirror"
+        mirror_cp_path = volumePath("stream{ID}", "_checkpoint_path_tblmirror")
         tc.register(
             "MyTblMirror",
             {
@@ -56,7 +57,7 @@ class DeltaStreamTests(unittest.TestCase):
             {
                 "name": "TestDb{ID}.TestTbl2",
                 "format": "delta",
-                "checkpoint_path": "/tmp/stream{ID}/_checkpoint_path_tbl2",
+                "checkpoint_path": volumePath("stream{ID}", "_checkpoint_path_tbl2"),
                 "query_name": "testquerytbl2{ID}",
             },
         )
@@ -66,7 +67,7 @@ class DeltaStreamTests(unittest.TestCase):
             {
                 "name": "TestDb{ID}.TestTbl4",
                 "format": "delta",
-                "checkpoint_path": "/tmp/stream{ID}/_checkpoint_path_tbl4",
+                "checkpoint_path": volumePath("stream{ID}", "_checkpoint_path_tbl4"),
                 "query_name": "testquerytbl4{ID}",
             },
         )
@@ -76,7 +77,7 @@ class DeltaStreamTests(unittest.TestCase):
             {
                 "name": "TestDb{ID}.TestTbl5",
                 "format": "delta",
-                "checkpoint_path": "/tmp/stream{ID}/_checkpoint_path_tbl5",
+                "checkpoint_path": volumePath("stream{ID}", "_checkpoint_path_tbl5"),
                 "query_name": "testquerytbl5{ID}",
             },
         )
@@ -226,12 +227,10 @@ class DeltaStreamTests(unittest.TestCase):
 
     def _create_tbl_mirror(self):
         dh = DeltaHandle.from_tc("MyTblMirror")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
                             CREATE TABLE {dh.get_tablename()}
                             (
                             id int,
                             name string
                             )
-                        """
-        )
+                        """)

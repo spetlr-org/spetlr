@@ -1,4 +1,6 @@
-from spetlrtools.testing import DataframeTestCase
+import unittest
+
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DeltaHandle
@@ -10,7 +12,7 @@ from spetlr.spark import Spark
 from tests.cluster.transformations import sql
 
 
-class SimpleSqlTransformerTest(DataframeTestCase):
+class SimpleSqlTransformerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         c = Configurator()
@@ -62,6 +64,8 @@ class SimpleSqlTransformerTest(DataframeTestCase):
         o.load_into(SimpleLoader(DeltaHandle.from_tc("tbl3")))
         o.execute()
 
-        self.assertDataframeMatches(
-            DeltaHandle.from_tc("tbl3").read(), None, [(1, 2, 3)]
+        df_actual = DeltaHandle.from_tc("tbl3").read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame([(1, 2, 3)], df_actual.schema),
         )

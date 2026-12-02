@@ -1,5 +1,6 @@
 import json
-from datetime import timedelta, timezone
+import unittest
+from datetime import datetime, timedelta, timezone
 
 from pyspark.sql.types import (
     BinaryType,
@@ -9,18 +10,21 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.testing.TestHandle import TestHandle
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.orchestrators.eh2bronze.EhToDeltaBronzeTransformer import (
     EhToDeltaBronzeTransformer,
 )
 from spetlr.spark import Spark
+from spetlr.testutils import TestHandle
 from spetlr.utils import DataframeCreator
 
 
-class EhtoDeltaTransformerUnitTests(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class EhtoDeltaTransformerUnitTests(unittest.TestCase):
     _target_schema = StructType(
         [
             StructField("EventhubRowId", LongType(), True),
@@ -112,25 +116,25 @@ class EhtoDeltaTransformerUnitTests(DataframeTestCase):
         df_result = EhToDeltaBronzeTransformer(test_handle).process(df_in)
 
         # Assert on all column except streaming time
-        self.assertDataframeMatches(
-            df_result,
-            [
-                "EventhubRowId",
-                "BodyId",
-                "Body",
-                "EnqueuedTimestamp",
-                "SequenceNumber",
-                "Offset",
-                "SystemProperties",
-                "Properties",
-                "pdate",
-            ],
-            expected,
+        df_actual = df_result.select(
+            "EventhubRowId",
+            "BodyId",
+            "Body",
+            "EnqueuedTimestamp",
+            "SequenceNumber",
+            "Offset",
+            "SystemProperties",
+            "Properties",
+            "pdate",
+        )
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected, df_actual.schema),
         )
 
         # The streaming is tested assuming that the time of the transformation
         # was less than 5 min ago
-        test_time = dt_utc()
+        test_time = datetime.now(timezone.utc)
         self.assertLess(
             test_time
             - df_result.collect()[0]["StreamingTime"].replace(tzinfo=timezone.utc),

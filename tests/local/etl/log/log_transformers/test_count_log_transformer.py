@@ -1,13 +1,13 @@
 import unittest
 
 from pyspark.sql.types import IntegerType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.log.log_transformers import CountLogTransformer
 from spetlr.utils import DataframeCreator
 
 
-class TestCountLogTransformer(DataframeTestCase):
+class TestCountLogTransformer(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         schema = StructType(
@@ -40,19 +40,21 @@ class TestCountLogTransformer(DataframeTestCase):
     def test_log_01(self) -> None:
         df = CountLogTransformer(log_name="test_log_name").log(self.dataset["df_1"])
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=["Count"],
-            expected_data=[(5,)],
+        df_actual = df.select("Count")
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame([(5,)], df_actual.schema),
         )
 
     def test_log_many_02(self) -> None:
         df = CountLogTransformer(log_name="test_log_name").log_many(self.dataset)
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=["Count", "DatasetInputKey"],
-            expected_data=[(5, "df_1"), (3, "df_2")],
+        df_actual = df.select("Count", "DatasetInputKey")
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(5, "df_1"), (3, "df_2")], df_actual.schema
+            ),
         )
 
 

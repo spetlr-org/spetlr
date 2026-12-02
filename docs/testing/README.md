@@ -25,13 +25,15 @@ Local test can be:
 
 Here is an example of how to do unit-testing on a transformer. This can be done without a cluster. 
 ```python
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.spark import Spark
 
 
-class ExampleTransformerTest(DataframeTestCase):
+class ExampleTransformerTest(unittest.TestCase):
     def test_transformer(self):
         inputSchema = T.StructType(
             [
@@ -47,7 +49,8 @@ class ExampleTransformerTest(DataframeTestCase):
 
         transformed_df = YourTransformer().process(input_df)
 
-        self.assertDataframeMatches(transformed_df, None, expectedData)
+        expected_df = Spark.get().createDataFrame(expectedData, transformed_df.schema)
+        assertDataFrameEqual(transformed_df, expected_df)
 
 ```
 
@@ -58,13 +61,16 @@ The above example is just one way to do unit testing of a transformer. We also r
 Here is an example of testing an orchestrator, but ingesting test data. This can be done without a cluster if all handlers use test-handlers.
 
 ```python
-from spetlrtools.testing.TestHandle import TestHandle
-from spetlr.utils import DataframeCreator
-from spetlrtools.testing import DataframeTestCase
+import unittest
+
 from pyspark.sql.types import StructType
+from pyspark.testing import assertDataFrameEqual
+
+from spetlr.testutils import TestHandle
+from spetlr.utils import DataframeCreator
 
 
-class ExampleETLTest(DataframeTestCase):
+class ExampleETLTest(unittest.TestCase):
     def test_etl(self):
 
         test_schema =  StructType([...])
@@ -97,7 +103,11 @@ class ExampleETLTest(DataframeTestCase):
 
         orchestrator.execute()
 
-        self.assertDataframeMatches(params.target.overwritten, None, expected_data)
+        actual_df = params.target_dh.overwritten
+        expected_df = actual_df.sparkSession.createDataFrame(
+            expected_data, actual_df.schema
+        )
+        assertDataFrameEqual(actual_df, expected_df)
 ```
 
 ## Cluster test

@@ -1,7 +1,7 @@
 import unittest
 from typing import List, Tuple
 
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -13,13 +13,14 @@ from spetlr.testutils.stop_test_streams import stop_test_streams
 from spetlr.utils import DataframeCreator
 from tests.cluster.delta import extras
 from tests.cluster.delta.SparkExecutor import SparkSqlExecutor
+from tests.cluster.values import volumePath
 
 
 @unittest.skipUnless(
     Spark.version() >= Spark.DATABRICKS_RUNTIME_10_4,
     f"UpsertLoader for streaming not available for Spark version {Spark.version()}",
 )
-class UpsertLoaderTestsDeltaStream(DataframeTestCase):
+class UpsertLoaderTestsDeltaStream(unittest.TestCase):
     target_dh: DeltaHandle
     target_id = "UpsertLoaderStreamingTarget"
     source_id = "UpsertLoaderStreamingSource"
@@ -51,6 +52,10 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
                 "query_name": "testquerytbl{ID}",
             },
         )
+        tc.register(
+            cls.target_id,
+            {"checkpoint_path": volumePath("checkpoints{ID}", "StreamingTarget")},
+        )
 
         SparkSqlExecutor().execute_sql_file("upsertloader-test")
 
@@ -72,7 +77,11 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(self.target_dh.read(), None, self.data1)
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data1, df_actual.schema),
+        )
 
     def test_02_can_perform_incremental_append(self):
         """The target table is already filled from before.
@@ -86,8 +95,12 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(
-            self.target_dh.read(), None, self.data1 + self.data2
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.data1 + self.data2, df_actual.schema
+            ),
         )
 
     def test_03_can_perform_merge(self):
@@ -101,7 +114,11 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         self.execute_upsert_stream_orchestrator()
 
-        self.assertDataframeMatches(self.target_dh.read(), None, self.data4)
+        df_actual = self.target_dh.read()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.data4, df_actual.schema),
+        )
 
     def _create_test_source_data(
         self, tableid: str = None, data: List[Tuple[int, int, str]] = None
@@ -113,15 +130,13 @@ class UpsertLoaderTestsDeltaStream(DataframeTestCase):
 
         dh = DeltaHandle.from_tc(tableid)
 
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
             CREATE TABLE IF NOT EXISTS {dh.get_tablename()}
             (
             id int,
             name string
             )
-            """
-        )
+            """)
 
         df_source = DataframeCreator.make_partial(
             self.dummy_schema, self.dummy_columns, data

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 import pyspark.sql.functions as F
 from pyspark.sql import DataFrame
 from pyspark.sql.types import IntegerType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.log import LogTransformer
 from spetlr.etl.types import dataset_group
@@ -20,7 +20,7 @@ class LogTransformerSubclass(LogTransformer):
         return super().log_many(dataset)
 
 
-class TestLogTransformer(DataframeTestCase):
+class TestLogTransformer(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.df_empty = DataframeCreator.make(schema=StructType(), data=[()])
@@ -56,13 +56,16 @@ class TestLogTransformer(DataframeTestCase):
     def test_log_many_default_behaviour_03(self) -> None:
         df = LogTransformerSubclass(log_name="test").log_many(self.dataset)
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=["Count", "DatasetInputKey"],
-            expected_data=[
-                (4, "df_1"),
-                (4, "df_2"),
-            ],
+        df_actual = df.select("Count", "DatasetInputKey")
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [
+                    (4, "df_1"),
+                    (4, "df_2"),
+                ],
+                df_actual.schema,
+            ),
         )
 
     def test_create_log_04(self) -> None:
@@ -72,22 +75,19 @@ class TestLogTransformer(DataframeTestCase):
 
         df = ltsb._create_log(self.dataset["df_1"])
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=[
-                # "LogId", tested separately because uuid
-                "LogName",
-                # "LogTimestamp", tested separately because datetime
-                "LogMethodName",
-                "col_1",
-                "col_2",
-            ],
-            expected_data=[
-                ("test_log_name", "LogTransformerSubclass", 1, 1),
-                ("test_log_name", "LogTransformerSubclass", 2, None),
-                ("test_log_name", "LogTransformerSubclass", 3, 3),
-                ("test_log_name", "LogTransformerSubclass", 4, None),
-            ],
+        # LogId (a uuid) and LogTimestamp (a datetime) are tested separately
+        df_actual = df.select("LogName", "LogMethodName", "col_1", "col_2")
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [
+                    ("test_log_name", "LogTransformerSubclass", 1, 1),
+                    ("test_log_name", "LogTransformerSubclass", 2, None),
+                    ("test_log_name", "LogTransformerSubclass", 3, 3),
+                    ("test_log_name", "LogTransformerSubclass", 4, None),
+                ],
+                df_actual.schema,
+            ),
         )
 
         row_1 = df.collect()[0]

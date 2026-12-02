@@ -1,5 +1,5 @@
 import unittest
-from datetime import date
+from datetime import date, datetime, timezone
 from unittest import mock
 
 from freezegun import freeze_time
@@ -11,10 +11,13 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.time import dt_utc
 
 from spetlr.azure_log_analytics import AzureLogAnalyticsHandle
 from spetlr.utils import DataframeCreator
+
+
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
 
 
 class TestAzureLogAnalyticsHandle(unittest.TestCase):

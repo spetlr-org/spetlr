@@ -1,9 +1,8 @@
 import unittest
 
-from spetlrtools.testing import TestHandle
-
 from spetlr.etl import Orchestrator
 from spetlr.etl.extractors import LazySimpleExtractor
+from spetlr.testutils import TestHandle
 
 
 class TestLazyExtractor(unittest.TestCase):

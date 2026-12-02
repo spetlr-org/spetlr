@@ -1,5 +1,7 @@
+import unittest
+
 from pyspark.sql.utils import AnalysisException
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertSchemaEqual
 
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -13,7 +15,7 @@ from spetlr.spark import Spark
 from .extras.schemas import test_schema
 
 
-class DeltaTests(DataframeTestCase):
+class DeltaTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         c = Configurator()
@@ -162,8 +164,7 @@ class DeltaTests(DataframeTestCase):
 
     def test_09_partitioning(self):
         dh = DeltaHandle.from_tc("MyTbl4")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
             CREATE TABLE {dh.get_tablename()}
             (
             colA string,
@@ -171,29 +172,25 @@ class DeltaTests(DataframeTestCase):
             payload string
             )
             PARTITIONED BY (colB,colA)
-        """
-        )
+        """)
 
         self.assertEqual(dh.get_partitioning(), ["colB", "colA"])
 
         dh2 = DeltaHandle.from_tc("MyTbl5")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
             CREATE TABLE {dh2.get_tablename()}
             (
             colA string,
             colB int,
             payload string
             )
-        """
-        )
+        """)
 
         self.assertEqual(dh2.get_partitioning(), [])
 
     def test_10_cluster(self):
         dh = DeltaHandle.from_tc("MyTbl6")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
             CREATE TABLE {dh.get_tablename()}
             (
             colA string,
@@ -201,22 +198,19 @@ class DeltaTests(DataframeTestCase):
             payload string
             )
             CLUSTER BY (colB,colA)
-        """
-        )
+        """)
 
         self.assertEqual(dh.get_cluster(), ["colB", "colA"])
 
         dh2 = DeltaHandle.from_tc("MyTbl7")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
             CREATE TABLE {dh2.get_tablename()}
             (
             colA string,
             colB int,
             payload string
             )
-        """
-        )
+        """)
 
         self.assertEqual(dh2.get_cluster(), [])
 
@@ -224,7 +218,7 @@ class DeltaTests(DataframeTestCase):
         # test instantiation without error
         dh = DeltaHandle.from_tc("MyTblWithSchema")
 
-        self.assertEqualSchema(test_schema, dh.get_schema())
+        assertSchemaEqual(test_schema, dh.get_schema())
 
     def test_12_set_schema(self):
         # test instantiation without error

@@ -1,13 +1,13 @@
 import unittest
 
 from pyspark.sql.types import IntegerType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.log.log_transformers import NullLogTransformer
 from spetlr.utils import DataframeCreator
 
 
-class TestNullLogTransformer(DataframeTestCase):
+class TestNullLogTransformer(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         schema = StructType(
@@ -43,10 +43,14 @@ class TestNullLogTransformer(DataframeTestCase):
             column_name="col_2",
         ).log(self.dataset["df_1"])
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=["Count", "NumberOfNulls", "PercentageOfNulls", "ColumnName"],
-            expected_data=[(5, 2, "0.4000", "col_2")],
+        df_actual = df.select(
+            "Count", "NumberOfNulls", "PercentageOfNulls", "ColumnName"
+        )
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [(5, 2, "0.4000", "col_2")], df_actual.schema
+            ),
         )
 
     def test_log_many_02(self) -> None:
@@ -55,13 +59,18 @@ class TestNullLogTransformer(DataframeTestCase):
             column_name="col_2",
         ).log_many(self.dataset)
 
-        self.assertDataframeMatches(
-            df=df,
-            columns=["Count", "NumberOfNulls", "PercentageOfNulls", "ColumnName"],
-            expected_data=[
-                (5, 2, "0.4000", "col_2"),
-                (3, 0, "0.0000", "col_2"),
-            ],
+        df_actual = df.select(
+            "Count", "NumberOfNulls", "PercentageOfNulls", "ColumnName"
+        )
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                [
+                    (5, 2, "0.4000", "col_2"),
+                    (3, 0, "0.0000", "col_2"),
+                ],
+                df_actual.schema,
+            ),
         )
 
 

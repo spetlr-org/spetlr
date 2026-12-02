@@ -96,10 +96,11 @@ This can be achieved in the following ways:
 ### Delta Databases (and their tables)
 
 ```python
-from spetlrtools.testing import DataframeTestCase
+import unittest
+
 from spetlr.utils import CleanupTestDatabases
 
-class ExampleTests(DataframeTestCase):
+class ExampleTests(unittest.TestCase):
     
     @classmethod
     def tearDownClass(cls) -> None:

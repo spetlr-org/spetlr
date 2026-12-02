@@ -1,8 +1,9 @@
+import unittest
 from typing import Any, Iterable
 
 from pyspark.sql import DataFrame
 from pyspark.sql.types import StringType, StructField, StructType
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.functions import get_unique_tempview_name
 from spetlr.spark import Spark
@@ -10,7 +11,7 @@ from spetlr.transformations import merge_df_into_target
 from spetlr.utils import DataframeCreator
 
 
-class MergeDfIntoTargetTest(DataframeTestCase):
+class MergeDfIntoTargetTest(unittest.TestCase):
     db_name = "test" + get_unique_tempview_name()
     table_name = "testTarget"
 
@@ -77,9 +78,12 @@ class MergeDfIntoTargetTest(DataframeTestCase):
         df = self.create_data()
         merge_df_into_target(df, self.table_name, self.db_name, ["Id"])
 
-        self.assertDataframeMatches(
-            df=self.get_target_table(),
-            expected_data=self.expected_data_01(),
+        df_actual = self.get_target_table()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.expected_data_01(), df_actual.schema
+            ),
         )
 
     def test_02_merge(self):
@@ -114,9 +118,12 @@ class MergeDfIntoTargetTest(DataframeTestCase):
         df = self.create_data()
         merge_df_into_target(df, self.table_name, self.db_name, ["Id"])
 
-        self.assertDataframeMatches(
-            df=self.get_target_table(),
-            expected_data=self.expected_data_02(),
+        df_actual = self.get_target_table()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.expected_data_02(), df_actual.schema
+            ),
         )
 
     def test_03_merge_insert(self):
@@ -156,9 +163,12 @@ class MergeDfIntoTargetTest(DataframeTestCase):
         df = self.create_data()
         merge_df_into_target(df, self.table_name, self.db_name, ["Id"])
 
-        self.assertDataframeMatches(
-            df=self.get_target_table(),
-            expected_data=self.expected_data_03(),
+        df_actual = self.get_target_table()
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.expected_data_03(), df_actual.schema
+            ),
         )
 
     @classmethod

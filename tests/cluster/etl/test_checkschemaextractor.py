@@ -1,5 +1,6 @@
+import unittest
+
 from pyspark.sql import DataFrame
-from spetlrtools.testing import DataframeTestCase
 
 from spetlr.configurator import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
@@ -12,7 +13,7 @@ from tests.cluster.etl import extras
 from tests.cluster.etl.extras.schemas import test_base_schema
 
 
-class TestCheckSchemaExtractor(DataframeTestCase):
+class TestCheckSchemaExtractor(unittest.TestCase):
     test_base_schema_handle: DeltaHandle = None
     test_added_col_schema_handle: DeltaHandle = None
     test_col_type_difference_schema_handle: DeltaHandle = None

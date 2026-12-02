@@ -31,12 +31,10 @@ class StreamLoader(Loader):
     ):
         """
         loader: A SPETLR Loader
-        checkpoint_path: The location of the checkpoints, <table_name>/_checkpoints
-            The Delta Lake VACUUM function removes all files not managed by Delta Lake
-            but skips any directories that begin with _. You can safely store
-            checkpoints alongside other data and metadata for a Delta table
-            using a directory structure such as <table_name>/_checkpoints
-            See: https://docs.databricks.com/structured-streaming/delta-lake.html
+        checkpoint_path: The location of the checkpoints.
+            With Unity Catalog, use a path in a volume, such as
+            /Volumes/<catalog>/<schema>/<volume>/checkpoints/<table_name>
+            See: https://docs.databricks.com/structured-streaming/checkpoints.html
         trigger_type: The trigger type of the stream.
             See: https://docs.databricks.com/structured-streaming/triggers.html
         trigger_time: If the trigger has is "processingtime",
@@ -63,7 +61,6 @@ class StreamLoader(Loader):
         )  # Consider if this is smart?
         self._checkpoint_path = checkpoint_path
         self._await_termination = await_termination
-        self._validate_checkpoint()
 
         if Spark.version() < Spark.DATABRICKS_RUNTIME_10_4:
             raise SparkVersionNotSupportedForSpetlrStreaming()
@@ -124,11 +121,3 @@ class StreamLoader(Loader):
             )
         else:
             raise ValueError("Unknown trigger type.")
-
-    def _validate_checkpoint(self):
-        if "/_" not in self._checkpoint_path:
-            print(
-                "RECOMMENDATION: You can safely store checkpoints alongside "
-                "other data and metadata for a Delta table using a directory "
-                "structure such as <table_name>/_checkpoints"
-            )

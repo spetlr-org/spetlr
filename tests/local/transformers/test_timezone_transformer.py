@@ -1,11 +1,16 @@
+import unittest
+
 from pyspark.sql import types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import TimeZoneTransformer
 from spetlr.spark import Spark
 
 
-class TimeZoneTransformerTest(DataframeTestCase):
+@unittest.skip(
+    "TimeZoneTransformer is deprecated and spetlr no longer installs timezonefinder"
+)
+class TimeZoneTransformerTest(unittest.TestCase):
     def test_timezone_transformer(self):
         input_schema = T.StructType(
             [
@@ -25,13 +30,13 @@ class TimeZoneTransformerTest(DataframeTestCase):
 
         expected_data = [
             (51.519487, -0.083069, "Europe/London"),
-            (55.6761, 12.5683, "Europe/Paris"),
+            (55.6761, 12.5683, "Europe/Copenhagen"),
         ]
 
-        self.assertDataframeMatches(
-            df=transformed_df,
-            columns=None,
-            expected_data=expected_data,
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_timezone_transformer_none(self):

@@ -3,7 +3,6 @@
 
 # import unittest
 
-# from spetlrtools.testing import DataframeTestCase
 
 # from spetlr import Configurator
 # from spetlr.deltaspec import DeltaTableSpec
@@ -15,7 +14,7 @@
 #     Spark.version() >= Spark.DATABRICKS_RUNTIME_11_3,
 #     "Drop column only supported from DBR 11.0",
 # )
-# class TestTableSpec(DataframeTestCase):
+# class TestTableSpec(unittest.TestCase):
 #     @classmethod
 #     def setUpClass(cls) -> None:
 #         c = Configurator()

@@ -24,7 +24,6 @@ resource "azurerm_storage_account" "storage_account" {
   account_replication_type        = "LRS"
   is_hns_enabled                  = true
   allow_nested_items_to_be_public = false
-  public_network_access_enabled   = true
 
   tags = {
     creator = module.config.tags.creator
@@ -41,16 +40,6 @@ resource "azurerm_storage_container" "catalog" {
   storage_account_id = azurerm_storage_account.storage_account.id
 }
 
-resource "azurerm_storage_container" "capture" {
-  name               = module.config.integration.capture_container_name
-  storage_account_id = azurerm_storage_account.storage_account.id
-}
-
-resource "azurerm_storage_container" "init" {
-  name               = module.config.integration.init_container_name
-  storage_account_id = azurerm_storage_account.storage_account.id
-}
-
 # Provision keyvault and setting access policies -------------------------------
 resource "azurerm_key_vault" "key_vault" {
   name                     = module.config.integration.resource_name
@@ -59,6 +48,8 @@ resource "azurerm_key_vault" "key_vault" {
   tenant_id                = data.azurerm_client_config.current.tenant_id
   sku_name                 = "standard"
   purge_protection_enabled = false
+  # access is granted with the access policies below
+  rbac_authorization_enabled = false
   tags = {
     creator = module.config.tags.creator
     system  = module.config.tags.system
@@ -155,6 +146,18 @@ resource "azurerm_databricks_workspace" "db_workspace" {
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
   sku                 = "premium"
+
+  # New workspaces can no longer run classic clusters
+  # on a Databricks-managed VNet, so inject the workspace into our own VNet.
+  custom_parameters {
+    no_public_ip                                         = true
+    virtual_network_id                                   = azurerm_virtual_network.databricks.id
+    public_subnet_name                                   = azurerm_subnet.databricks_public.name
+    private_subnet_name                                  = azurerm_subnet.databricks_private.name
+    public_subnet_network_security_group_association_id  = azurerm_subnet_network_security_group_association.databricks_public.id
+    private_subnet_network_security_group_association_id = azurerm_subnet_network_security_group_association.databricks_private.id
+  }
+
   tags = {
     creator       = module.config.tags.creator
     system        = module.config.tags.system

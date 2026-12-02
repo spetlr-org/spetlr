@@ -1,4 +1,5 @@
-from datetime import timedelta
+import unittest
+from datetime import datetime, timedelta, timezone
 from typing import List
 
 from pyspark.sql.types import (
@@ -8,14 +9,18 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase, TestHandle
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.extractors.incremental_extractor import IncrementalExtractor
+from spetlr.testutils import TestHandle
 from spetlr.utils import DataframeCreator
 
 
-class IncrementalExtractorTests(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class IncrementalExtractorTests(unittest.TestCase):
     date_row1 = dt_utc(2021, 1, 1, 10, 50)  # 1st of january 2021, 10:50
     date_row2 = dt_utc(2021, 1, 1, 10, 55)  # 1st of january 2021, 10:55
     date_row2Inc = dt_utc(2021, 1, 1, 10, 56)  # 1st of january 2021, 10:56
@@ -101,7 +106,11 @@ class IncrementalExtractorTests(DataframeTestCase):
 
         df_result = extractor.read()
 
-        self.assertDataframeMatches(df_result, None, [])
+        df_actual = df_result
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame([], df_actual.schema),
+        )
 
     def test_02_can_perform_incremental_on_empty_target(self):
         """Source has data. Target is empty. All source data are read.
@@ -150,7 +159,11 @@ class IncrementalExtractorTests(DataframeTestCase):
 
         df_extract = extractor.read()
 
-        self.assertDataframeMatches(df_extract, None, self.source1)
+        df_actual = df_extract
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.source1, df_actual.schema),
+        )
 
     def test_03_can_extract_incremental(self):
         """
@@ -199,7 +212,11 @@ class IncrementalExtractorTests(DataframeTestCase):
 
         df_extract = extractor.read()
 
-        self.assertDataframeMatches(df_extract, None, self.extract1Inc)
+        df_actual = df_extract
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(self.extract1Inc, df_actual.schema),
+        )
 
     def test_04_can_extract_with_overlap(self):
         """
@@ -251,7 +268,13 @@ class IncrementalExtractorTests(DataframeTestCase):
 
         df_extract = extractor.read()
 
-        self.assertDataframeMatches(df_extract, None, self.extractOverlap)
+        df_actual = df_extract
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.extractOverlap, df_actual.schema
+            ),
+        )
 
     def test_05_can_extract_with_overlap_empty_target(self):
         """
@@ -295,4 +318,10 @@ class IncrementalExtractorTests(DataframeTestCase):
             overlap_period=timedelta(days=5),
         )
         df_extract = extractor.read()
-        self.assertDataframeMatches(df_extract, None, self.extractOverlap)
+        df_actual = df_extract
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(
+                self.extractOverlap, df_actual.schema
+            ),
+        )

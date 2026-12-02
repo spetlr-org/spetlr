@@ -1,6 +1,8 @@
+import unittest
+
 from pyspark.sql import DataFrame
 from pyspark.sql.types import IntegerType, StringType, StructField, StructType
-from spetlrtools.testing.DataframeTestCase import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr import Configurator
 from spetlr.functions import get_unique_tempview_name
@@ -10,7 +12,7 @@ from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 from . import extras
 
 
-class DeliverySqlServerTests(DataframeTestCase):
+class DeliverySqlServerTests(unittest.TestCase):
     tc = None
     sql_server = None
     table_name = get_unique_tempview_name()
@@ -216,9 +218,10 @@ class DeliverySqlServerTests(DataframeTestCase):
         df_afterUpsert = self.sql_server.read_table_by_name(self.table_upsert_name)
         expectedData = [(1, "testdata1"), (2, "newtestdata2"), (3, "testdata3")]
 
-        self.assertDataframeMatches(
-            df=df_afterUpsert,
-            expected_data=expectedData,
+        df_actual = df_afterUpsert
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
         )
 
     def test18_upsert_to_table_with_join_cols_filter(self):
@@ -256,9 +259,10 @@ class DeliverySqlServerTests(DataframeTestCase):
         df_afterUpsert = self.sql_server.read_table_by_name(self.table_upsert_name)
         expectedData = [(1, "testdata1"), (2, "newtestdata2"), (3, "testdata3")]
 
-        self.assertDataframeMatches(
-            df=df_afterUpsert,
-            expected_data=expectedData,
+        df_actual = df_afterUpsert
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
         )
 
     def test19_upsert_to_table_overwrite_empty_target(self):
@@ -296,9 +300,10 @@ class DeliverySqlServerTests(DataframeTestCase):
         df_afterUpsert = self.sql_server.read_table_by_name(self.table_upsert_name)
         expectedData = [(2, "newtestdata2"), (3, "testdata3")]
 
-        self.assertDataframeMatches(
-            df=df_afterUpsert,
-            expected_data=expectedData,
+        df_actual = df_afterUpsert
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expectedData, df_actual.schema),
         )
 
     def test20_big_data_set(self):

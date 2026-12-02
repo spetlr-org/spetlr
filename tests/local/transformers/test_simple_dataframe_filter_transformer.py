@@ -1,11 +1,13 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import DataFrameFilterTransformer
 from spetlr.spark import Spark
 
 
-class TestDataFrameFilterTransformer(DataframeTestCase):
+class TestDataFrameFilterTransformer(unittest.TestCase):
     def test_filter_with_column_name_and_value(self):
         """
         This test accepts col_name and col_value in DataFrameFilterTransformer and
@@ -38,9 +40,10 @@ class TestDataFrameFilterTransformer(DataframeTestCase):
             input_data3,
         ]
 
-        self.assertDataframeMatches(
-            df=transformed_df,
-            expected_data=expected_data,
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_filter_with_default_column_name(self):
@@ -76,7 +79,8 @@ class TestDataFrameFilterTransformer(DataframeTestCase):
             input_data3,
         ]
 
-        self.assertDataframeMatches(
-            df=transformed_df,
-            expected_data=expected_data,
+        df_actual = transformed_df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )

@@ -3,6 +3,9 @@ from datetime import datetime
 
 from pyspark.sql import DataFrame
 
+from spetlr.eh.EventhubStreamConnectionStringEncrypt import (
+    EventhubStreamConnectionStringEncrypt,
+)
 from spetlr.etl.extractor import Extractor
 from spetlr.spark import Spark
 
@@ -22,6 +25,7 @@ class EventhubStreamExtractor(Extractor):
         accessKey: str = None,
         maxEventsPerTrigger: int = 10000,
         startEnqueuedTime: datetime = None,
+        SparkConnectorVersion: str = "2.3.22",
     ):
         """
         :param consumerGroup: the eventhub consumerGroup to use for streaming
@@ -40,9 +44,13 @@ class EventhubStreamExtractor(Extractor):
             per mico trigger in stream
         :param startEnqueuedTime: timestamp to define where stream starts,
             if None the stream wil start from the oldest event in eventhub
+        :param SparkConnectorVersion: the version of the installed library
+            com.microsoft.azure:azure-eventhubs-spark_2.12,
+            used to encrypt the connection string
         """
 
         self.spark = Spark.get()
+        self.sparkConnectorVersion = SparkConnectorVersion
 
         # If connectionString is missing,
         # create it from namespace, eventhub, accessKeyName and accessKey
@@ -92,11 +100,9 @@ class EventhubStreamExtractor(Extractor):
         print("Read eventhub data stream")
 
         config = {
-            "eventhubs.connectionString": (
-                self.spark.sparkContext._jvm.org.apache.spark.eventhubs.EventHubsUtils.encrypt(  # noqa: E501
-                    self.connectionString
-                )
-            ),
+            "eventhubs.connectionString": EventhubStreamConnectionStringEncrypt(
+                self.sparkConnectorVersion
+            ).encrypt(self.connectionString),
             "maxEventsPerTrigger": self.maxEventsPerTrigger,
             "eventhubs.consumerGroup": self.consumerGroup,
             "eventhubs.startingPosition": json.dumps(self.startingEventPosition),

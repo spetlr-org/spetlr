@@ -1,11 +1,13 @@
+import unittest
+
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual, assertSchemaEqual
 
 from spetlr.etl.transformers import SimpleEventhubHandleTransformer
 from spetlr.spark import Spark
 
 
-class TestSimpleEventhubHandleTransformer(DataframeTestCase):
+class TestSimpleEventhubHandleTransformer(unittest.TestCase):
     def test_01_basic_transformation(self):
         input_schema = T.StructType(
             [
@@ -35,5 +37,9 @@ class TestSimpleEventhubHandleTransformer(DataframeTestCase):
             data=expected_data, schema=expected_schema
         )
 
-        self.assertEqualSchema(df_transformed.schema, df_expected.schema)
-        self.assertDataframeMatches(df_transformed, None, expected_data)
+        assertSchemaEqual(df_transformed.schema, df_expected.schema)
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
+        )

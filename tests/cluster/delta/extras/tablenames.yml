@@ -4,9 +4,6 @@ SparkTestDb:
 SparkTestTable1:
   name: "{SparkTestDb}.tbl1"
 
-SparkTestTable11:
-  path: "{SparkTestDb_path}/tbl11"
-
 SparkTestDb2:
   name: my_db2{ID}
 
@@ -18,21 +15,17 @@ UpsertLoaderDb:
 
 UpsertLoaderDummy:
   name: "{UpsertLoaderDb}.Dummy"
-  path: "{UpsertLoaderDb_path}/dummy"
   format: "delta"
-  checkpoint_path: /tmp/checkpoints{ID}/_upsertcheckpoints
   await_termination: True
 
 UpsertLoaderStreamingSource:
   name: "{UpsertLoaderDb}.StreamingSource"
   format: "delta"
-  checkpoint_path: /tmp/checkpoints{ID}/_StreamingSourcecheckpoints
   await_termination: True
 
 UpsertLoaderStreamingTarget:
   name: "{UpsertLoaderDb}.StreamingTarget"
   format: "delta"
-  checkpoint_path: "/tmp/checkpoints{ID}/StreamingTarget/_checkpoints"
   await_termination: True
 
 DeleteDataLoaderDb:

@@ -1,8 +1,8 @@
+import unittest
 from unittest.mock import Mock, patch
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as f
-from spetlrtools.testing import DataframeTestCase
 
 from spetlr.etl import Transformer
 from spetlr.etl.extractors import IncrementalExtractor, SimpleExtractor
@@ -15,7 +15,7 @@ from spetlr.orchestrators.ehjson2delta.EhJsonToDeltaTransformer import (
 from spetlr.spark import Spark
 
 
-class EhToDeltaSilverOrchestratorTests(DataframeTestCase):
+class EhToDeltaSilverOrchestratorTests(unittest.TestCase):
     def test_01_default_upsert(self):
         test_df = Spark.get().createDataFrame(
             [], schema="id string, EnqueuedTimestamp timestamp"

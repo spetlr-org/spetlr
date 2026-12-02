@@ -4,7 +4,6 @@ from typing import Callable, Dict, List, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 from dateutil.parser import parse
-from pandas.core.generic import NDFrameT
 from pyspark.sql import DataFrame
 from pytz import timezone, utc
 
@@ -19,6 +18,7 @@ class SparkPandasDataFrame:
         "int": "Int64",
         "timestamp": "datetime64[ns]",
         "boolean": "bool",
+        # object (not pandas 3's StringDtype) keeps missing values as None
         "string": "object",
         "default": "object",
     }
@@ -26,7 +26,13 @@ class SparkPandasDataFrame:
     def __init__(
         self,
         json: Union[Dict, List],
-        schema: List[Tuple[Union[str, Callable[[pd.DataFrame], NDFrameT]], str, str]],
+        schema: List[
+            Tuple[
+                Union[str, Callable[[pd.DataFrame], Union[pd.DataFrame, pd.Series]]],
+                str,
+                str,
+            ]
+        ],
         *,
         indexing_columns: Optional[Union[int, List[int], str, List[str]]] = None,
         sorting_columns: Optional[Union[int, List[int], str, List[str]]] = None,
@@ -79,21 +85,13 @@ class SparkPandasDataFrame:
                             lambda text: self._parse_time(text)
                         )
                     else:
-                        df[column[0]] = df[column[0]].astype(
-                            self.SPARK_TO_PANDAS_TYPES.get(
-                                column[2], self.SPARK_TO_PANDAS_TYPES["default"]
-                            )
-                        )
+                        df[column[0]] = self._convert_type(df[column[0]], column[2])
             for i, column in enumerate(schema):
                 if callable(column[0]):
                     df.insert(
                         i,
                         column[1],
-                        column[0](df).astype(
-                            self.SPARK_TO_PANDAS_TYPES.get(
-                                column[2], self.SPARK_TO_PANDAS_TYPES["default"]
-                            )
-                        ),
+                        self._convert_type(column[0](df), column[2]),
                     )
             for column in schema:
                 if column[2] == "timestamp" and isinstance(column[0], str):
@@ -112,6 +110,20 @@ class SparkPandasDataFrame:
                     self._get_columns(sorting_columns, True), ascending=ascending
                 )
             self.df = df
+
+    @classmethod
+    def _convert_type(cls, series: pd.Series, spark_type: str) -> pd.Series:
+        """Converts the series to the pandas type that matches the spark type.
+        Missing values in object columns are None, also from pandas 3,
+        where missing values in text columns are otherwise NaN."""
+        series = series.astype(
+            cls.SPARK_TO_PANDAS_TYPES.get(
+                spark_type, cls.SPARK_TO_PANDAS_TYPES["default"]
+            )
+        )
+        if series.dtype == object:
+            series = series.where(series.notna(), None)
+        return series
 
     def _get_columns(
         self, identifiers: Union[int, List[int], str, List[str]], target: bool

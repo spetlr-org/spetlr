@@ -3,13 +3,13 @@ from datetime import datetime, timedelta
 from unittest.mock import Mock, patch
 
 import pandas as pd
-from pandas.testing import assert_frame_equal
 from pytz import utc
 
 from spetlr.exceptions import SpetlrException
 from spetlr.power_bi.PowerBi import PowerBi
 from spetlr.power_bi.PowerBiClient import PowerBiClient
 from spetlr.power_bi.PowerBiException import PowerBiException
+from tests.local.power_bi import assert_frame_equal
 
 
 class TestPowerBi(unittest.TestCase):

@@ -1,15 +1,13 @@
 import unittest
 
-from spetlrtools.testing import DataframeTestCase
-
 from spetlr import Configurator
 from spetlr.delta import DbHandle, DeltaHandle
 from spetlr.spark import Spark
 from spetlr.testutils.stop_test_streams import stop_test_streams
+from tests.cluster.values import volumePath
 
 
-@unittest.skip("TODO: Test uses mount points")
-class TestStopTestStreamsOnCluster(DataframeTestCase):
+class TestStopTestStreamsOnCluster(unittest.TestCase):
     """
     Tests if a test stream is stopped.
 
@@ -23,9 +21,7 @@ class TestStopTestStreamsOnCluster(DataframeTestCase):
         tc = Configurator()
         tc.clear_all_configurations()
         tc.set_debug()
-        tc.register(
-            "MyDb", {"name": "TestDb{ID}", "path": "/mnt/spetlr/silver/testdb{ID}"}
-        )
+        tc.register("MyDb", {"name": "TestDb{ID}"})
 
         db = DbHandle.from_tc("MyDb")
         db.create()
@@ -34,19 +30,17 @@ class TestStopTestStreamsOnCluster(DataframeTestCase):
             "MyTbl",
             {
                 "name": "TestDb{ID}.TestTbl",
-                "path": "/mnt/spetlr/silver/testdb{ID}/testtbl",
                 "format": "delta",
-                "checkpoint_path": "/mnt/spetlr/silver/testdb{ID}/_checkpoint_path_tbl",
+                "checkpoint_path": volumePath("stopstream{ID}", "_checkpoint_tbl"),
                 "query_name": "testquerytbl{ID}",
             },
         )
 
-        mirror_cp_path = "/mnt/spetlr/silver/testdb{ID}/_checkpoint_path_tblmirror"
+        mirror_cp_path = volumePath("stopstream{ID}", "_checkpoint_tblmirror")
         tc.register(
             "MyTblMirror",
             {
                 "name": "TestDb{ID}.TestTblMirror",
-                "path": "/mnt/spetlr/silver/testdb{ID}/testtblmirror",
                 "format": "delta",
                 "checkpoint_path": mirror_cp_path,
                 "await_termination": True,
@@ -55,24 +49,20 @@ class TestStopTestStreamsOnCluster(DataframeTestCase):
         )
 
         dh = DeltaHandle.from_tc("MyTbl")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
                 CREATE TABLE {dh.get_tablename()}
                 (
                 id int,
                 name string
-                )"""
-        )
+                )""")
 
         dh_mirror = DeltaHandle.from_tc("MyTblMirror")
-        Spark.get().sql(
-            f"""
+        Spark.get().sql(f"""
                 CREATE TABLE {dh_mirror.get_tablename()}
                 (
                 id int,
                 name string
-                )"""
-        )
+                )""")
         _query_name = Configurator().get("MyTblMirror", "query_name")
 
         (

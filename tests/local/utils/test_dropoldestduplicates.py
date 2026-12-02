@@ -1,3 +1,6 @@
+import unittest
+from datetime import datetime, timezone
+
 from pyspark.sql.types import (
     IntegerType,
     StringType,
@@ -5,14 +8,17 @@ from pyspark.sql.types import (
     StructType,
     TimestampType,
 )
-from spetlrtools.testing import DataframeTestCase
-from spetlrtools.time import dt_utc
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.spark import Spark
 from spetlr.utils import DropOldestDuplicates
 
 
-class TestDropOldestDuplicates(DataframeTestCase):
+def dt_utc(*args, **kwargs) -> datetime:
+    return datetime(*args, tzinfo=timezone.utc, **kwargs)
+
+
+class TestDropOldestDuplicates(unittest.TestCase):
     def test_drop_oldest_duplicates(self):
         data = [
             (1, "Fender", "Telecaster", 5, dt_utc(2021, 7, 1, 10)),
@@ -46,8 +52,8 @@ class TestDropOldestDuplicates(DataframeTestCase):
             df=df, cols=["id", "model", "brand"], orderByColumn="timecolumn"
         ).orderBy("id")
 
-        self.assertDataframeMatches(
-            df,
-            None,
-            expected_data=expected_data,
+        df_actual = df
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )

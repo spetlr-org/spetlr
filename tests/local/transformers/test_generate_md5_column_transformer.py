@@ -1,13 +1,14 @@
 import hashlib
+import unittest
 
 import pyspark.sql.types as T
-from spetlrtools.testing import DataframeTestCase
+from pyspark.testing import assertDataFrameEqual
 
 from spetlr.etl.transformers import GenerateMd5ColumnTransformer
 from spetlr.spark import Spark
 
 
-class TestGenerateMd5ColumnTransformer(DataframeTestCase):
+class TestGenerateMd5ColumnTransformer(unittest.TestCase):
     def test_generate_md5_column(self):
         input_schema = T.StructType(
             [
@@ -33,9 +34,10 @@ class TestGenerateMd5ColumnTransformer(DataframeTestCase):
             (2, "text2", hashlib.md5("2text2".encode()).hexdigest()),
         ]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )
 
     def test_generate_md5_column_with_nulls(self):
@@ -63,7 +65,8 @@ class TestGenerateMd5ColumnTransformer(DataframeTestCase):
             (2, None, hashlib.md5(("2" + "").encode()).hexdigest()),
         ]
 
-        self.assertDataframeMatches(
-            df=df_transformed,
-            expected_data=expected_data,
+        df_actual = df_transformed
+        assertDataFrameEqual(
+            df_actual,
+            df_actual.sparkSession.createDataFrame(expected_data, df_actual.schema),
         )

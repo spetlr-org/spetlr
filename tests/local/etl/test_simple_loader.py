@@ -1,8 +1,7 @@
 import unittest
 
-from spetlrtools.testing import TestHandle
-
 from spetlr.etl.loaders import SimpleLoader
+from spetlr.testutils import TestHandle
 
 
 class SimpleLoaderTests(unittest.TestCase):

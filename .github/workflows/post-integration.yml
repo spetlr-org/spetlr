@@ -16,7 +16,7 @@
        id-token: write  # IMPORTANT: this permission is mandatory for trusted publishing
      steps:
        - uses: actions/checkout@master
-       - uses: astral-sh/setup-uv@v10
+       - uses: astral-sh/setup-uv@v10.4.1 # setup-uv publishes no floating major tag
        - name: Manipulate version
          run: uv run --no-project --with packaging ./.github/build_tools/manipulate_version.py
        - name: Build

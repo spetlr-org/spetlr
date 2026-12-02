@@ -3,7 +3,7 @@
     "alias":"MySecond"
   },
   "MyFourth": {
-    "path":"/{MNT}/{ENV}/path/to/delta"
+    "path":"/Volumes/cat/sch/vol/{ENV}/path/to/delta"
   }
 
 }

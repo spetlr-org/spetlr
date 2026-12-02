@@ -1,7 +1,7 @@
 
 MyFirst:
   name: first{ID}
-  path: /{MNT}/my/first{ID}
+  path: /Volumes/cat/sch/vol/my/first{ID}
 
 MyAlias:
   alias: MyFirst
@@ -16,4 +16,4 @@ MyForked:
 
 MyRecursing:
   name: recursing{ID}
-  path: /{MNT}/tables/{MyRecursing_name}
+  path: /Volumes/cat/sch/vol/tables/{MyRecursing_name}

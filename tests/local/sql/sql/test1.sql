@@ -39,6 +39,6 @@ CLUSTERED BY ( c,d )
          SORTED BY ( a, b DESC )
         INTO 5 BUCKETS
 COMMENT "Dummy Database 1 table 1"
-LOCATION "/{MNT}/foo/bar/my_db1/tbl1/"
+LOCATION "/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/"
 TBLPROPERTIES ( key1='val1', key2='val2' )
 ;

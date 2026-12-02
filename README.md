@@ -12,6 +12,10 @@ Visit SPETLR official webpage: [https://spetlr.com/](https://spetlr.com/)
   They needed the `azure-eventhubs-spark` connector, which does not exist for Scala 2.13.
   Use the Kafka connector that ships with Databricks, e.g. through `EventhubHandle`.
 - The CosmosDB tests use the connector `azure-cosmos-spark_4-1_2-13`.
+- Breaking: DBFS is no longer supported, all file access goes through Unity Catalog volumes.
+  `EventHubCapture` (with `PartitionSpec` and the `SpetlrEh*` exceptions) is removed,
+  use `EventHubCaptureExtractor` to read capture files from a volume.
+  The built-in `{MNT}` configurator key is removed, register it yourself if your configuration still uses it.
 - Cluster test submission with spetlr-tools
 - SQL ODBC driver version 18 is supported (this is a breaking change if you haven't upgraded your ODBC driver).
 

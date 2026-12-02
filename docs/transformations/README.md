@@ -158,8 +158,7 @@ merge_df_into_target(df_new, "testTarget", "test", ["Id"])
 The following queries crate a test table with two rows containing guitar data:
 ``` python
 CREATE DATABASE IF NOT EXISTS test
-COMMENT "A test database"
-LOCATION "/tmp/test/";
+COMMENT "A test database";
 
 CREATE TABLE IF NOT EXISTS test.testTarget(
   Id STRING,
@@ -167,8 +166,7 @@ CREATE TABLE IF NOT EXISTS test.testTarget(
   Model STRING
 )
 USING DELTA
-COMMENT "Contains merge test target rows"
-LOCATION "/tmp/test/testTarget";
+COMMENT "Contains merge test target rows";
 
 insert into test.testTarget values ("2","Gibson","Les Paul");
 

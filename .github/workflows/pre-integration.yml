@@ -119,9 +119,18 @@ jobs:
 
           pip install spetlr-tools
 
+          # Deliver the cluster logs to the test volume,
+          # so the diagnostics step can print them if the run fails.
+          $cluster = Get-Content .github/submit/cluster.json | ConvertFrom-Json
+          $cluster | Add-Member -NotePropertyName cluster_log_conf -NotePropertyValue @{
+            volumes = @{ destination = "/Volumes/$resourceName/volumes/tests/cluster-logs" }
+          }
+          $clusterFile = Join-Path $env:RUNNER_TEMP "cluster.json"
+          $cluster | ConvertTo-Json -Depth 10 | Set-Content $clusterFile
+
           spetlr-test-job submit `
                   --tests tests/ `
-                  --cluster-file .github/submit/cluster.json `
+                  --cluster-file $clusterFile `
                   --requirements-file requirements_test.txt `
                   --sparklibs-file .github/submit/sparklibs.json `
                   --out-json test.json `
@@ -141,6 +150,13 @@ jobs:
             Start-Sleep -Seconds 30
           }
           exit $fetchExitCode
+
+      - name: Collect Databricks diagnostics
+        if: failure()
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          . .github/submit/diagnostics.ps1 -uniqueRunId "${{ github.run_id }}${{ github.run_attempt }}"
 
       - name: Destroy Azure resources
         if: always()

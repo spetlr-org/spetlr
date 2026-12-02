@@ -1,8 +1,10 @@
 import unittest
 from textwrap import dedent
+from unittest.mock import patch
 
 from pyspark.sql import types as t
 
+from spetlr.schema_manager import SchemaManager, spark_schema
 from spetlr.schema_manager.spark_schema import get_schema
 
 
@@ -68,6 +70,87 @@ class TestGetSchema(unittest.TestCase):
             ).json(),
             struct.json(),
         )
+
+    def test_02_variant(self):
+        sql = dedent(r"""
+            v variant NOT NULL COMMENT "raw payload",
+            s struct<id:int, payload:variant>,
+            a array<variant>,
+            m map<string, VARIANT>
+            """)
+        struct = get_schema(sql)
+        self.assertEqual(
+            t.StructType(
+                [
+                    t.StructField(
+                        "v",
+                        t.VariantType(),
+                        False,
+                        metadata={"comment": "raw payload"},
+                    ),
+                    t.StructField(
+                        "s",
+                        t.StructType(
+                            [
+                                t.StructField("id", t.IntegerType(), True),
+                                t.StructField("payload", t.VariantType(), True),
+                            ]
+                        ),
+                        True,
+                    ),
+                    t.StructField("a", t.ArrayType(t.VariantType(), True), True),
+                    t.StructField(
+                        "m", t.MapType(t.StringType(), t.VariantType(), True), True
+                    ),
+                ]
+            ).json(),
+            struct.json(),
+        )
+
+    def test_03_timestamp_ntz(self):
+        struct = get_schema("ts timestamp_ntz, tss array<TIMESTAMP_NTZ>")
+        self.assertEqual(
+            t.StructType(
+                [
+                    t.StructField("ts", t.TimestampNTZType(), True),
+                    t.StructField("tss", t.ArrayType(t.TimestampNTZType(), True), True),
+                ]
+            ).json(),
+            struct.json(),
+        )
+
+    def test_04_round_trip_through_sql(self):
+        schema = t.StructType(
+            [
+                t.StructField("v", t.VariantType(), True),
+                t.StructField(
+                    "s",
+                    t.StructType([t.StructField("payload", t.VariantType(), True)]),
+                    True,
+                ),
+                t.StructField("a", t.ArrayType(t.VariantType(), True), True),
+                t.StructField("ts", t.TimestampNTZType(), True),
+            ]
+        )
+        sql = SchemaManager().struct_to_sql(schema)
+        self.assertEqual(schema.json(), get_schema(sql).json())
+
+    def test_05_type_missing_from_pyspark(self):
+        # Simulate a pyspark version that has no VariantType.
+        # Only variant columns should fail, other types must still parse.
+        simple_types = dict(spark_schema._SIMPLE_TYPES)
+        del simple_types["VARIANT"]
+        with patch.object(spark_schema, "_SIMPLE_TYPES", simple_types):
+            with self.assertRaisesRegex(NotImplementedError, "VariantType"):
+                get_schema("v variant")
+            self.assertEqual(
+                t.StructType([t.StructField("a", t.IntegerType(), True)]).json(),
+                get_schema("a int").json(),
+            )
+
+    def test_06_unknown_type(self):
+        with self.assertRaisesRegex(NotImplementedError, "not implemented: FOO"):
+            get_schema("a foo")
 
 
 if __name__ == "__main__":

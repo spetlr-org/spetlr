@@ -6,8 +6,8 @@
    push:
      branches:
        - main
-       - '!stable'
-       - '!release'
+       # maintenance branches for older runtimes, e.g. release/16.4LTS
+       - 'release/**'
 
  jobs:
    test_release:

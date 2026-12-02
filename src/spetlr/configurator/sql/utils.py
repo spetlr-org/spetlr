@@ -14,10 +14,23 @@ def _meaningful_token_iter(tks: Statement):
             yield tk
 
 
-# A name part only loses its backticks if it is still a valid identifier
+# Spark allows querying files directly with names like delta.`/path/to/table`.
+# In such names, the backticks around the path must be kept,
+# even when the path is a single placeholder like delta.`{path}`.
+_PATH_TABLE_FORMATS = {
+    "delta",
+    "parquet",
+    "csv",
+    "json",
+    "orc",
+    "avro",
+    "text",
+    "binaryfile",
+}
+
+# Other name parts only lose their backticks if they are still valid identifiers
 # without them. Letters, digits and underscores are allowed, and so are braces,
 # so that configurator placeholders like {DB} or tbl{ID} are unquoted.
-# Everything else keeps its quoting, e.g. the path in delta.`/path/to/table`.
 _PLAIN_IDENTIFIER = re.compile(r"[A-Za-z0-9_{}]+")
 
 
@@ -38,9 +51,12 @@ def _split_name_parts(name: str):
 def _unquote_name(name: str) -> str:
     """Remove backtick quoting from a (possibly dotted) sql object name,
     e.g. `db`.`tbl` -> db.tbl.
-    Parts that need the backticks keep them, so path based names
-    like delta.`/path/to/table` are returned unchanged."""
-    return ".".join(_unquote_part(part) for part in _split_name_parts(name))
+    Path based names like delta.`/path/to/table` are returned unchanged,
+    and so are the backticks of any other part that needs them."""
+    parts = _split_name_parts(name)
+    if len(parts) == 2 and parts[0].strip("`").lower() in _PATH_TABLE_FORMATS:
+        return name
+    return ".".join(_unquote_part(part) for part in parts)
 
 
 def _unquote_part(part: str) -> str:

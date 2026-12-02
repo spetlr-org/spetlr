@@ -262,8 +262,8 @@ Don't use `sqlglot.parse` for splitting. Use the **tokenizer**:
 
 1. Only `;` ends a statement. `-- COMMAND ----------` is an ordinary comment,
    and the `statement_spliter` parameter of `SqlExecutor` is **removed**, including
-   `statement_spliter=None` (no splitting) and custom markers. This ships in a new
-   major version. Users who relied on other markers add `;` where they want a
+   `statement_spliter=None` (no splitting) and custom markers. This ships in the first
+   18.x release (18.0.0), which isn't released yet. Users who relied on other markers add `;` where they want a
    split, which is a small change.
 2. `Tokenizer(dialect=...).tokenize(text)`. Each token has `start`/`end`
    character offsets and attached `comments`.
@@ -418,7 +418,7 @@ test of phase 2 is the same snapshot test.
   `pyproject.toml`. (`uv.lock` isn't committed.) `more_itertools` was only used
   by the old walkers, so it was dropped too.
 - No deprecation stub: `init_sqlparse` and the walker modules are removed
-  outright in the major version. They were never public API. Mention the removal
+  outright in the first 18.x release. They were never public API. Mention the removal
   in the release notes, in case anyone imported them.
 
 ## 7. Risks and how to handle them
@@ -430,7 +430,7 @@ test of phase 2 is the same snapshot test.
 | Unknown statements become `exp.Command` and log warnings. | Fine for splitting. Silence the `sqlglot` logger for these calls, or raise its level. |
 | Magic comments get attached to a different statement than with sqlparse. | Read comments from tokens per statement slice (5.3), and cover it in the phase-0 tests. |
 | `_raw_sql_schema` formatting changes (case, comment style) | Allowed (requirement 4). Phase-0 tests compare it with case ignored outside string literals, and check that string literals are unchanged. |
-| **Files that end statements only with `-- COMMAND ----------`** now become one long statement, and Spark fails with an unclear parse error. | For one release, raise a clear spetlr error (naming the file) when a statement has a `-- COMMAND ----------` comment followed by more code, telling the user to add `;`. It's cheap, because the comments are already on the tokens (5.3). List the change, and the removal of `statement_spliter`, in the release notes for the major version. Fix our own fixtures (`tests/local/configurator/sql/test1.sql`, `tests/local/sql/sql/test1.sql`) by adding the missing `;`. Delete `test_02_marker_splitting` and `test_03_no_splitting`, and drop `statement_spliter=None` from the other tests in `test_SqlExecutor.py` (adjusting the expected statement counts). |
+| **Files that end statements only with `-- COMMAND ----------`** now become one long statement, and Spark fails with an unclear parse error. | For one release, raise a clear spetlr error (naming the file) when a statement has a `-- COMMAND ----------` comment followed by more code, telling the user to add `;`. It's cheap, because the comments are already on the tokens (5.3). List the change, and the removal of `statement_spliter`, in the release notes for the first 18.x release. Fix our own fixtures (`tests/local/configurator/sql/test1.sql`, `tests/local/sql/sql/test1.sql`) by adding the missing `;`. Delete `test_02_marker_splitting` and `test_03_no_splitting`, and drop `statement_spliter=None` from the other tests in `test_SqlExecutor.py` (adjusting the expected statement counts). |
 | Sentinel collides with user text | The `__spetlr_ph_N__` prefix is unlikely to clash. Assert the prefix doesn't already appear in the input. |
 | Stricter parsing rejects SQL that sqlparse let through, e.g. odd name concatenations | Turn these into explicit errors with good messages, and list them in the release notes. Phase-0 tests show which cases are affected before release. |
 
@@ -449,6 +449,6 @@ test of phase 2 is the same snapshot test.
 3. **CTAS**: keep raising `NotImplementedError` for now. Support can come later
    as separate work (5.4).
 4. **Notebook cell separators**: dropped, along with the `statement_spliter`
-   parameter, in a new major version (5.3).
+   parameter, in the first 18.x release (5.3).
 5. **`init_sqlparse`**: removed outright, with no deprecation stub (6).
 6. **sqlglot version**: pinned exactly (7).

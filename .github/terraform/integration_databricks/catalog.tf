@@ -17,6 +17,17 @@ resource "databricks_catalog" "catalog" {
   ]
 }
 
+# Make the test catalog the workspace default,
+# so unqualified schema and table names are created in it.
+resource "databricks_default_namespace_setting" "default_catalog" {
+  provider = databricks.workspace
+
+  namespace {
+    value = databricks_catalog.catalog.name
+  }
+  depends_on = [databricks_workspace_binding.bind_ws]
+}
+
 resource "databricks_workspace_binding" "bind_ws" {
   provider = databricks.workspace
 

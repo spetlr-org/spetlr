@@ -7,10 +7,8 @@
 resource "databricks_metastore_assignment" "db_metastore_assign_workspace" {
   provider = databricks.account
 
-  metastore_id         = data.databricks_metastore.db_metastore.id
-  workspace_id         = data.azurerm_databricks_workspace.db_workspace.workspace_id
-  default_catalog_name = module.config.integration.resource_name
-
+  metastore_id = data.databricks_metastore.db_metastore.id
+  workspace_id = data.azurerm_databricks_workspace.db_workspace.workspace_id
 
   depends_on = [
     data.databricks_metastore.db_metastore,

@@ -1,18 +1,10 @@
 repos:
--   repo: https://github.com/psf/black
-    rev: 24.8.0
-    hooks:
-    - id: black
-      language_version: python3.12
--   repo: https://github.com/PyCQA/flake8
-    rev: 7.1.1
-    hooks:
-    - id: flake8
--   repo: https://github.com/pycqa/isort
-    rev: 5.13.2
-    hooks:
-      - id: isort
-        name: isort (python)
+- repo: https://github.com/astral-sh/ruff-pre-commit
+  rev: v0.17.6
+  hooks:
+    - id: ruff-check
+      args: [--fix]
+    - id: ruff-format
 - repo: https://github.com/antonbabenko/pre-commit-terraform
   rev: v1.96.1 # Get the latest from: https://github.com/antonbabenko/pre-commit-terraform/releases
   hooks:

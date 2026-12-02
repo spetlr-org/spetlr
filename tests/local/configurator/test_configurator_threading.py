@@ -3,6 +3,7 @@ import unittest
 from concurrent.futures import ThreadPoolExecutor
 
 from spetlr import Configurator
+
 from tests.local.configurator import tables1
 
 

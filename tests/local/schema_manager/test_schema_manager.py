@@ -6,6 +6,7 @@ from spetlr.configurator import Configurator
 from spetlr.exceptions import NoSuchSchemaException
 from spetlr.schema_manager import SchemaManager
 from spetlr.schema_manager.spark_schema import get_schema
+
 from tests.local.schema_manager import extras
 from tests.local.schema_manager.extras import initSchemaManager
 

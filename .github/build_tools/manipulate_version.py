@@ -19,7 +19,7 @@ def main():
     if local_v > pypi_v:
         version = local_v.base_version
     else:
-        version = f"{pypi_v.major}.{pypi_v.minor}.{pypi_v.micro+1}"
+        version = f"{pypi_v.major}.{pypi_v.minor}.{pypi_v.micro + 1}"
 
     with open(version_file_path, "w") as f:
         f.write(version)

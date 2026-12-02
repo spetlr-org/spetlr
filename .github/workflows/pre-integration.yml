@@ -20,28 +20,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
      - uses: actions/checkout@v4
-     - name: Setup Python
-       uses: actions/setup-python@v5
-       with:
-         python-version: "3.12" # Goes with DBR 16.4
+
+     - uses: astral-sh/setup-uv@v10.4.1 # setup-uv publishes no floating major tag
+     # uv installs the python version given in .python-version, matching the Databricks runtime
 
      - uses: actions/setup-java@v4
      # this workflow needs java so that it can run a local instance of spark
        with:
          java-version: "21"
          distribution: "temurin"
-     - name: Install the package
-       run: pip install .
-     - name: Install test requirements
-       run: pip install -r requirements_dev.txt
+     - name: Install the package and the dev dependencies
+       run: uv sync
      - name: Check code formatting
-       run: |
-         black --check .
-         isort --check .
+       run: uv run ruff format --check .
      - name: Check code linting
-       run: flake8 . --exclude tests
+       run: uv run ruff check .
      - name: Run Tests
-       run: python -m pytest tests/local
+       run: uv run pytest tests/local
 
   integration_test:
     environment: azure
@@ -50,10 +45,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12" # Goes with DBR 16.4
+      - uses: astral-sh/setup-uv@v10.4.1 # setup-uv publishes no floating major tag
 
       - name: Build Spetlr Library
         shell: pwsh
@@ -117,7 +109,7 @@ jobs:
         run: |
           . .github/submit/connect.ps1 -uniqueRunId "${{ github.run_id }}${{ github.run_attempt }}"
 
-          pip install spetlr-tools
+          uv tool install spetlr-tools
 
           # Deliver the cluster logs to the test volume,
           # so the diagnostics step can print them if the run fails.

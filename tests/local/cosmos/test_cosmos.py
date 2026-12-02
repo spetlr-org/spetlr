@@ -70,8 +70,9 @@ class TestCosmosLocal(unittest.TestCase):
                 self.endpoint = endpoint
                 self.credential = credential
 
-        with patch.object(mod, "ClientSecretCredential", DummyCred), patch.object(
-            mod, "CosmosClient", DummyClient
+        with (
+            patch.object(mod, "ClientSecretCredential", DummyCred),
+            patch.object(mod, "CosmosClient", DummyClient),
         ):
             db = CosmosDb(
                 account_key=None,
@@ -197,9 +198,11 @@ class TestCosmosLocal(unittest.TestCase):
             def __init__(self, endpoint, credential):
                 pass
 
-        with patch.object(mod, "ClientSecretCredential", DummyCred), patch.object(
-            mod, "CosmosDBManagementClient", DummyMgmt
-        ), patch.object(mod, "CosmosClient", DummyDataPlaneClient):
+        with (
+            patch.object(mod, "ClientSecretCredential", DummyCred),
+            patch.object(mod, "CosmosDBManagementClient", DummyMgmt),
+            patch.object(mod, "CosmosClient", DummyDataPlaneClient),
+        ):
             db = CosmosDb(
                 account_key=None,
                 database="UserAuthentication",

@@ -10,7 +10,7 @@ a int,
 b string
 )
 USING DELTA
-LOCATION '/{MNT}/foo/bar';
+LOCATION '/Volumes/cat/sch/vol/foo/bar';
 
 -- SPETLR.CONFIGURATOR key: Table3
 CREATE TABLE IF NOT EXISTS rectangles

@@ -1,10 +1,10 @@
 import unittest
 
 from spetlr import Configurator
-from tests.cluster.sql.DeliverySqlExecutor import DeliverySqlExecutor
-from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 
 from . import extras
+from tests.cluster.sql.DeliverySqlExecutor import DeliverySqlExecutor
+from tests.cluster.sql.DeliverySqlServer import DeliverySqlServer
 
 
 class DeliverySqlExecutorTests(unittest.TestCase):

@@ -9,6 +9,7 @@ from spetlr.etl.extractors import SimpleExtractor
 from spetlr.etl.loaders import SimpleLoader
 from spetlr.etl.transformers.SimpleSqlTransformer import SimpleSqlTransformer
 from spetlr.spark import Spark
+
 from tests.cluster.transformations import sql
 
 
@@ -43,7 +44,7 @@ class SimpleSqlTransformerTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls) -> None:
-        Spark.get().sql(f"""DROP DATABASE {Configurator().get('db','name')} CASCADE""")
+        Spark.get().sql(f"""DROP DATABASE {Configurator().get("db", "name")} CASCADE""")
 
     def test_all(self):
         o = Orchestrator()

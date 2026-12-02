@@ -18,6 +18,7 @@ from spetlr.etl.loaders import StreamLoader
 from spetlr.etl.loaders.scd2_loader import SCD2UpsertLoader
 from spetlr.spark import Spark
 from spetlr.testutils import stop_test_streams
+
 from tests.cluster.values import volumePath
 
 

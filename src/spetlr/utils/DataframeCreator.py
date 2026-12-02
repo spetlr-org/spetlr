@@ -59,9 +59,9 @@ class DataframeCreator:
                         column_schema, item, column_schema_selection
                     )
                 else:
-                    assert isinstance(
-                        column_schema, ArrayType
-                    ), f"column type is {type(column_schema)}!"
+                    assert isinstance(column_schema, ArrayType), (
+                        f"column type is {type(column_schema)}!"
+                    )
                     in_data[column_name] = cls._make_row_array(
                         column_schema, item, column_schema_selection
                     )

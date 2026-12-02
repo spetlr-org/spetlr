@@ -4,6 +4,7 @@ from datetime import datetime
 import pandas as pd
 
 from spetlr.power_bi.SparkPandasDataFrame import SparkPandasDataFrame
+
 from tests.local.power_bi import assert_frame_equal
 
 

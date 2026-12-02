@@ -31,7 +31,6 @@ def dt_utc(*args, **kwargs) -> datetime:
 
 
 class KafkaEventhubHandleTest(unittest.TestCase):
-
     _kafka_schema_cols = [
         "key",
         "value",
@@ -383,7 +382,6 @@ class KafkaEventhubHandleTest(unittest.TestCase):
         )
 
         for result in [resultA, resultB]:
-
             self.assertEqual(result.schema, _expected_schema)
             self.assertEqual(
                 result.select("EventhubRowId").collect()[0][0], 3269387136041157559
@@ -453,7 +451,6 @@ class KafkaEventhubHandleTest(unittest.TestCase):
         )
 
         for result in [resultA, resultB]:
-
             self.assertEqual(result.schema, _expected_schema)
             self.assertEqual(
                 result.select("EventhubRowId").collect()[0][0], 1176656857733296004

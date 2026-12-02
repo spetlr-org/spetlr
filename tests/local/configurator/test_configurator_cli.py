@@ -39,7 +39,6 @@ class TestConfiguratorCli(unittest.TestCase):
                 # contains all spetlr.Configurator keys
 
                 ID = "ID"
-                MNT = "MNT"
                 MyAlias = "MyAlias"  # name: first
                 MyFirst = "MyFirst"  # name: first
                 MyForked = "MyForked"  # name: first

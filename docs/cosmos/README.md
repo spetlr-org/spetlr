@@ -6,7 +6,7 @@ A tiny convenience wrapper around the Azure Cosmos DB Spark connector (cosmos.ol
 
 * Python packages: azure-cosmos (always), azure-identity (for AAD).
 
-* Spark connector artifact matching your Spark version, e.g. com.azure.cosmos.spark:azure-cosmos-spark_3-4_2-12:<version>
+* Spark connector artifact matching your Spark version, e.g. com.azure.cosmos.spark:azure-cosmos-spark_4-1_2-13:<version> for Databricks Runtime 18
 
 * Data-plane permissions:
 

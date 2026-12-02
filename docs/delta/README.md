@@ -36,11 +36,9 @@ This code assumes that there exists a file `/my/config/files/stuff.yml` like:
 ```yaml
 MyDb:
   name: TestDb{ID}
-  path: /tmp/testdb{ID}
 
 MyTblId:
   name: TestDb{ID}.testTbl
-  path: /tmp/testdb{ID}/testTbl
 ```
 
 The `{ID}` parts are either replaced with an empty string (production) or with a uuid

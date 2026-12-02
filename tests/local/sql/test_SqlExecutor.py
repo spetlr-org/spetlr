@@ -1,6 +1,7 @@
 import unittest
 
 from spetlr.sql import SqlExecutor
+
 from tests.local.sql import sql
 
 

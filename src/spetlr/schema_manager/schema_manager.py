@@ -122,7 +122,7 @@ class SchemaManager(metaclass=Singleton):
             if "comment" in field.metadata:
                 # I could have used a repr() here,
                 # but then I could get single quoted string. This ensured double quotes
-                row += f' COMMENT {json.dumps(field.metadata["comment"])}'
+                row += f" COMMENT {json.dumps(field.metadata['comment'])}"
             rows.append(row)
 
         separator = ",\n  " if formatted else ", "

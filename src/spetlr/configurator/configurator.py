@@ -78,7 +78,6 @@ class Configurator(ConfiguratorCli, metaclass=ConfiguratorSingleton):
 
     def _set_extras(self):
         self._register("ID", {"release": "", "debug": f"__{self._unique_id}"})
-        self._register("MNT", {"release": "mnt", "debug": "tmp"})
 
     def _get_item(self, table_id: str) -> TcValue:
         """item dictionary where release-debug and alias loops are resolved"""

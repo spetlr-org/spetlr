@@ -131,7 +131,7 @@ Both of these return a string key which can be used in the following ways
 from spetlr import Configurator, delta
 c = Configurator()
 
-tbl = c.define(name="ByDb.Table", path="/mnt/{ENV}/path/to/table")
+tbl = c.define(name="ByDb.Table")
 
 dh = delta.DeltaHandle.from_tc(tbl)
 ```
@@ -147,7 +147,7 @@ known.
 ```python
 from spetlr import Configurator
 c = Configurator()
-tbl = c.define(name="ByDb.Table", path="/mnt/{ENV}/path/to/table")
+tbl = c.define(name="ByDb.Table")
 assert tbl == c.key_of("name", "ByDb.Table")
 ```
 
@@ -311,8 +311,8 @@ Once configured, the table configurator is often not used directly.
 Other classes in the spetlr framework use it when configured with a resource
 ID. You can find examples in the eventhub unittests:
 ```python
-from spetlr.eh import EventHubCapture
-EventHubCapture.from_tc("SpetlrEh")
+from spetlr.eh import EventhubHandle
+EventhubHandle.from_tc("SpetlrEh")
 ```
 or in the delta handle unit-tests:
 ```python
@@ -327,22 +327,6 @@ f"MERGE INTO {Configurator().table_name('MyTbl')} AS target ..."
 ```
 
 ## Further Features
-
-### MNT key
-'MNT' is another special replacement, similar to "ID". It is meant for
-DBFS mount points, which Unity Catalog does not support. With Unity Catalog,
-use managed tables without a path, and volumes for files and checkpoints.
-
-In production, it
-is replaced with the string 'mnt' while in debug it is replaced with 'tmp'.
-The intended usage is in paths where production tables are mounted on
-external storage, typically mounted under "/mnt" whereas test tables 
-should be written to "/tmp" you can use is as in this example:
-```yaml
-MyTable:
-  name: mydb{ID}.data_table
-  path: /{MNT}/somestorage{ENV}/mydb{ID}/data_table
-```
 
 ### Extra details
 Extra details are now deprecated. Simply register your extras as simple string resources.

@@ -1,4 +1,5 @@
 from spetlr.schema_manager import SchemaManager
+
 from tests.cluster.etl.extras.schemas import (
     test_added_col_schema,
     test_base_schema,

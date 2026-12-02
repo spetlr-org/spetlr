@@ -8,6 +8,7 @@ from spetlr.exceptions import NoSuchValueException
 from spetlr.schema_manager import SchemaManager
 from spetlr.schema_manager.spark_schema import get_schema
 from spetlr.sql import SqlExecutor
+
 from tests.local.configurator import (
     sql,
     tables1,
@@ -43,11 +44,11 @@ class TestConfigurator(unittest.TestCase):
 
         tc.reset(debug=True)
         details = tc.get_all_details()
-        self.assertRegex(details["MyFirst_path"], "/tmp/my/first__.*")
+        self.assertRegex(details["MyFirst_path"], "/Volumes/cat/sch/vol/my/first__.*")
 
         tc.reset(debug=False)
         details = tc.get_all_details()
-        self.assertRegex(details["MyFirst_path"], "/mnt/my/first")
+        self.assertRegex(details["MyFirst_path"], "/Volumes/cat/sch/vol/my/first")
 
     def test_03_json(self):
         tc = Configurator()
@@ -61,13 +62,17 @@ class TestConfigurator(unittest.TestCase):
         self.assertRegex(tc.table_name("MyThird"), "first__.*")
 
         self.assertRegex(
-            tc.get_all_details()["MyFourth_path"], "/tmp/dev/path/to/delta"
+            tc.get_all_details()["MyFourth_path"],
+            "/Volumes/cat/sch/vol/dev/path/to/delta",
         )
 
     def test_04_recursing(self):
         tc = Configurator()
         tc.set_prod()
-        self.assertEqual(tc.get("MyRecursing", "path"), "/mnt/tables/recursing")
+        self.assertEqual(
+            tc.get("MyRecursing", "path"),
+            "/Volumes/cat/sch/vol/tables/recursing",
+        )
 
     def test_05_test_self_recursion_detection(self):
         tc = Configurator()
@@ -126,7 +131,10 @@ class TestConfigurator(unittest.TestCase):
 
         self.assertEqual(c.get("MySqlTable", "name"), "my_db1.tbl1")
         c.set_debug()
-        self.assertEqual(c.get("MySqlTable", "path"), "/tmp/foo/bar/my_db1/tbl1/")
+        self.assertEqual(
+            c.get("MySqlTable", "path"),
+            "/Volumes/cat/sch/vol/foo/bar/my_db1/tbl1/",
+        )
 
         self.assertEqual(c.get("MySqlTable", "format"), "delta")
         self.assertEqual(
@@ -199,7 +207,7 @@ class TestConfigurator(unittest.TestCase):
                         )
                         USING DELTA
                         COMMENT "Dummy Database 1 details"
-                        LOCATION "/mnt/foo/bar/my_db1/details/";"""),
+                        LOCATION "/Volumes/cat/sch/vol/foo/bar/my_db1/details/";"""),
         )
 
     def test_10_generate_new_UUID_debug(self):

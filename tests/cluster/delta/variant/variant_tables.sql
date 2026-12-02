@@ -6,9 +6,9 @@ COMMENT "Tests tables with VARIANT columns";
 CREATE TABLE IF NOT EXISTS {VariantDb}.variant_tbl
 (
   id int NOT NULL,
-  payload variant COMMENT "raw json payload",
+  payload VARIANT COMMENT "raw json payload",
   nested struct<label: string, extra: variant>,
-  items array<variant>,
+  items array<VARIANT>,
   loaded_at timestamp_ntz
 )
 USING DELTA

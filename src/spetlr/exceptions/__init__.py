@@ -2,6 +2,12 @@ class SpetlrException(Exception):
     pass
 
 
+class SpetlrInvalidSqlException(SpetlrException):
+    """Sql that spetlr can't split into statements, e.g. an unterminated string."""
+
+    pass
+
+
 class SpetlrKeyError(KeyError):
     pass
 

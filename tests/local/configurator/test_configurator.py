@@ -195,6 +195,8 @@ class TestConfigurator(unittest.TestCase):
             dedent("""\
 
 
+                        -- COMMAND ----------
+
                         -- spetlr.Configurator key: MyDetailsTable
                         CREATE TABLE IF NOT EXISTS my_db1.details
                         (

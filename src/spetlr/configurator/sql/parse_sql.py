@@ -1,8 +1,8 @@
 """
 This function searches through .sql files and looks for statements to create tables
 or databases:
-https://spark.apache.org/docs/3.0.0-preview/sql-ref-syntax-ddl-create-database.html
-https://spark.apache.org/docs/latest/sql-ref-syntax-ddl-create-table-datasource.html
+https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using
+https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-schema
 and returns a dictionary of configuration details.
 """
 
@@ -12,30 +12,37 @@ from types import ModuleType
 from typing import Dict, Union
 
 from spetlr.configurator.sql.comments import _extract_comment_attributes
-from spetlr.configurator.sql.create import _walk_create_statement
-from spetlr.configurator.sql.init_sqlparse import parse
+from spetlr.exceptions import SpetlrInvalidSqlException
 from spetlr.exceptions.configurator_exceptions import (
     SpetlrConfiguratorInvalidSqlCommentsException,
+    SpetlrConfiguratorInvalidSqlException,
 )
+from spetlr.sqlparsing.ddl import extract_details
+from spetlr.sqlparsing.placeholders import mask
+from spetlr.sqlparsing.split import split_statements
+
+
+def _split(sql_code: str):
+    masked = mask(sql_code)
+    try:
+        return masked, split_statements(masked.sql)
+    except SpetlrInvalidSqlException as e:
+        raise SpetlrConfiguratorInvalidSqlException(masked.unmask(str(e))) from e
 
 
 def parse_sql_code_to_config(sql_code: str) -> Dict:
     details = {}
 
-    # the sequence "-- COMMAND ----------" is used in jupyter notebooks
-    # and separates cells.
-    # We treat it as another way to end a statement
-    sql_code = sql_code.replace("-- COMMAND ----------", ";")
-
-    for statement in parse(sql_code):
-        comment_attributes = _extract_comment_attributes(statement)
+    masked, statements = _split(sql_code)
+    for statement in statements:
+        comment_attributes = _extract_comment_attributes(statement, masked)
         if "key" not in comment_attributes:
             # if no magic comments were used on the statement,
             # then there is nothing to configure here
             continue
         table_id = comment_attributes.pop("key")
 
-        object_details = _walk_create_statement(statement)
+        object_details = extract_details(statement, masked)
 
         for key in object_details:
             if key in comment_attributes:
@@ -54,12 +61,14 @@ def parse_single_sql_statement(sql_code: str) -> dict:
     and break it down into its constituent parts, such as name, location and schema,
     which are returned as a dictionary.
     """
-    # This will fail unless there is exactly one statement
-    (statement,) = parse(sql_code)
+    masked, statements = _split(sql_code)
+    # This will fail unless there is exactly one statement.
+    # Comments after the last semicolon are not a statement.
+    (statement,) = [s for s in statements if s.has_code]
 
-    comment_attributes = _extract_comment_attributes(statement)
+    comment_attributes = _extract_comment_attributes(statement, masked)
 
-    object_details = _walk_create_statement(statement)
+    object_details = extract_details(statement, masked)
 
     comment_attributes.update(object_details)
     return comment_attributes
@@ -74,5 +83,10 @@ def _parse_sql_to_config(resource_path: Union[str, ModuleType]) -> Dict:
         with importlib.resources.path(resource_path, file_name) as file_path:
             with open(file_path) as file:
                 sql_code = file.read()
+            try:
                 details.update(parse_sql_code_to_config(sql_code))
+            except SpetlrConfiguratorInvalidSqlException as e:
+                raise SpetlrConfiguratorInvalidSqlException(
+                    f"In {file_path}: {e}"
+                ) from e
     return details

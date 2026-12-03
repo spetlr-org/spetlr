@@ -295,8 +295,9 @@ For each split statement that has a `key` magic comment:
 
 ```python
 stmt = sqlglot.parse_one(masked_sql, dialect=SpetlrDatabricks)
-if not isinstance(stmt, exp.Create): return {}
-kind = stmt.kind            # TABLE | SCHEMA | VIEW
+if not isinstance(stmt, exp.Create):
+    return {}
+kind = stmt.kind  # TABLE | SCHEMA | VIEW
 props = stmt.args.get("properties")
 # FileFormatProperty -> format, LocationProperty -> path,
 # SchemaCommentProperty -> comment, PartitionedByProperty -> partitioned_by,

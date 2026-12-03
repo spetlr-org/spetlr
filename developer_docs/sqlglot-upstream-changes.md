@@ -78,8 +78,10 @@ CREATE { DATABASE | SCHEMA } [ IF NOT EXISTS ] name
 
 ```python
 import sqlglot
+
 sqlglot.parse_one(
-    "CREATE SCHEMA s COMMENT 'c' LOCATION '/l' WITH DBPROPERTIES ('a'='b')", read="databricks"
+    "CREATE SCHEMA s COMMENT 'c' LOCATION '/l' WITH DBPROPERTIES ('a'='b')",
+    read="databricks",
 )  # Command
 ```
 
@@ -126,7 +128,9 @@ to them, and keep the issue about Databricks.
 ```python
 self.validate_identity("CREATE SCHEMA s WITH DBPROPERTIES ('a'='b')")
 self.validate_identity("CREATE DATABASE s WITH DBPROPERTIES ('a'='b')")
-self.validate_identity("CREATE SCHEMA IF NOT EXISTS s COMMENT 'c' LOCATION '/l' WITH DBPROPERTIES ('a'='b', 'c.d'='e')")
+self.validate_identity(
+    "CREATE SCHEMA IF NOT EXISTS s COMMENT 'c' LOCATION '/l' WITH DBPROPERTIES ('a'='b', 'c.d'='e')"
+)
 self.validate_identity(
     'CREATE DATABASE s WITH DBPROPERTIES ("a"="b")',
     "CREATE DATABASE s WITH DBPROPERTIES ('a'='b')",
@@ -143,7 +147,9 @@ self.validate_identity(
 **Repro**
 
 ```python
-sqlglot.parse_one("CREATE SCHEMA s MANAGED LOCATION 's3://b/p'", read="databricks")  # Command
+sqlglot.parse_one(
+    "CREATE SCHEMA s MANAGED LOCATION 's3://b/p'", read="databricks"
+)  # Command
 ```
 
 **Expected:** `exp.Create(kind="SCHEMA")` with a property node that holds the
@@ -174,7 +180,9 @@ path. Round-trips unchanged.
 ```python
 # test_databricks.py
 self.validate_identity("CREATE SCHEMA s MANAGED LOCATION 's3://b/p'")
-self.validate_identity("CREATE SCHEMA IF NOT EXISTS s COMMENT 'c' MANAGED LOCATION 's3://b/p'")
+self.validate_identity(
+    "CREATE SCHEMA IF NOT EXISTS s COMMENT 'c' MANAGED LOCATION 's3://b/p'"
+)
 self.validate_identity("SELECT managed FROM t")
 ```
 
@@ -193,8 +201,12 @@ CREATE [ EXTERNAL ] VOLUME [ IF NOT EXISTS ] volume_name
 **Repro**
 
 ```python
-sqlglot.parse_one("CREATE VOLUME IF NOT EXISTS s.v COMMENT 'x'", read="databricks")          # Command
-sqlglot.parse_one("CREATE EXTERNAL VOLUME s.v LOCATION 's3://b/p'", read="databricks")      # Command
+sqlglot.parse_one(
+    "CREATE VOLUME IF NOT EXISTS s.v COMMENT 'x'", read="databricks"
+)  # Command
+sqlglot.parse_one(
+    "CREATE EXTERNAL VOLUME s.v LOCATION 's3://b/p'", read="databricks"
+)  # Command
 ```
 
 **Expected:** `exp.Create(kind="VOLUME", this=Table(...), exists=...)`. Properties
@@ -371,7 +383,9 @@ class ExtendedDatabricksGenerator(DatabricksGenerator):
         DbPropertiesProperty: lambda self, e: (
             f"WITH DBPROPERTIES {self.wrap(self.expressions(e, flat=True))}"
         ),
-        ManagedLocationProperty: lambda self, e: f"MANAGED LOCATION {self.sql(e, 'this')}",
+        ManagedLocationProperty: lambda self, e: (
+            f"MANAGED LOCATION {self.sql(e, 'this')}"
+        ),
     }
     PROPERTIES_LOCATION = {
         **DatabricksGenerator.PROPERTIES_LOCATION,
